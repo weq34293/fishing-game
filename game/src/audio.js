@@ -95,4 +95,11 @@ export const sfx = {
     if (rarity >= 3) tone(1568, 0.6, 'sine', 0.14, null, n * 0.11);
   },
   dayEnd()  { [392, 494, 587, 784].forEach((f, i) => tone(f, 0.5, 'triangle', 0.12, null, i * 0.16)); },
+  pluck() {
+    // Sparse pentatonic plucks over the lake pad — the game's quiet music.
+    const scale = [262, 294, 330, 392, 440, 523, 587];
+    const f = scale[Math.floor(Math.random() * scale.length)];
+    tone(f, 1.4, 'triangle', 0.055);
+    tone(f * 2, 0.7, 'sine', 0.018);
+  },
 };

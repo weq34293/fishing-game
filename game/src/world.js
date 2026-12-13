@@ -131,6 +131,8 @@ export function recordCatch(g, caught) {
   g.dayCatch += 1;
   g.bestKg = Math.max(g.bestKg, caught.kg);
   const j = g.journal[caught.speciesId] || { count: 0, bestKg: 0 };
+  g.lastCatchNew = j.count === 0;
+  g.lastCatchBest = caught.kg > j.bestKg && j.count > 0;
   j.count += 1; j.bestKg = Math.max(j.bestKg, caught.kg);
   g.journal[caught.speciesId] = j;
   g.lastCatch = caught;

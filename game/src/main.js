@@ -267,6 +267,7 @@ function update(dt) {
   g.t += dt;
   if (g.toastT > 0) g.toastT -= dt;
 
+  if (g.rng.chance(dt * 0.16)) sfx.pluck();
   const fishing = ['aim', 'cast', 'lure', 'bite', 'fight'].includes(g.mode);
   if (fishing) {
     g.dayClock += dt / g.dayLength;

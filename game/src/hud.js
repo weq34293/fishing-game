@@ -141,6 +141,20 @@ function drawFightBar(ctx, g) {
   roundRect(ctx, x + 104, y + 71, Math.max(8, (w - 124) * s), 14, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,92,71,0.5)';
   ctx.fillRect(x + 104 + (w - 124) * 0.86, y + 71, (w - 124) * 0.14, 14);
+  // Fish stamina pips: it tires, your reel gains.
+  ctx.textAlign = 'right';
+  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(210,235,248,0.85)';
+  ctx.fillText('FISH STAMINA', x + w - 118, y + 98);
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = g.fishStamina > i / 5 ? '#ff9d5c' : 'rgba(255,255,255,0.18)';
+    ctx.beginPath();
+    ctx.arc(x + w - 96 + i * 20, y + 94, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(210,235,248,0.85)';
+  ctx.fillText('HOLD to reel · RELEASE on the run · A/D lean', x + 20, y + 98);
 }
 
 function drawNibbleMeter(ctx, g) {
@@ -227,6 +241,15 @@ function drawCatchCard(ctx, g) {
   ctx.font = '900 20px system-ui, sans-serif';
   ctx.fillStyle = RARITY_COLORS[sp.rarity];
   ctx.fillText('★ ' + RARITY_NAMES[sp.rarity] + ' CATCH ★', W / 2, y + 44);
+  if (g.lastCatchNew || g.lastCatchBest) {
+    ctx.font = '900 17px system-ui, sans-serif';
+    const badge = g.lastCatchNew ? 'NEW SPECIES FOR THE JOURNAL!' : 'NEW PERSONAL BEST!';
+    const bw = ctx.measureText(badge).width + 36;
+    ctx.fillStyle = '#ffd75e';
+    roundRect(ctx, W / 2 - bw / 2, y + 56, bw, 30, 15); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.fillText(badge, W / 2, y + 77);
+  }
   // The fish, big, in a sunburst.
   ctx.save();
   ctx.translate(W / 2, y + 176);

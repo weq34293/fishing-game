@@ -453,11 +453,27 @@ function drawLineAndLure(ctx, g) {
   ctx.stroke();
 
   if (g.mode === 'aim') {
-    // Aim marker: a bobbing ring where the cast will land.
+    // Aim marker: a bobbing ring where the cast will land. While charging,
+    // the ring swells and a power arc fills around the angler.
     const ax = g.aimX, ay = SURFACE + Math.sin(g.t * 2.6) * 3;
-    ctx.strokeStyle = 'rgba(255,215,94,0.95)'; ctx.lineWidth = 3.4;
-    ctx.beginPath(); ctx.ellipse(ax, ay, 30, 9, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(ax, ay, 15, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+    const swell = g.charging ? 1 + g.charge * 0.55 : 1;
+    ctx.strokeStyle = g.charge >= 1 ? '#7fe0a8' : 'rgba(255,215,94,0.95)';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.ellipse(ax, ay, 30 * swell, 9 * swell, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(ax, ay, 15 * swell, 4.5 * swell, 0, 0, Math.PI * 2); ctx.stroke();
+    if (g.charging) {
+      const cx = 262, cy = 196, r = 86;
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+      ctx.strokeStyle = g.charge >= 1 ? '#7fe0a8' : '#ffd75e';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * g.charge));
+      ctx.stroke();
+      ctx.font = '900 19px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = g.charge >= 1 ? '#7fe0a8' : '#ffe9a8';
+      ctx.fillText(g.charge >= 1 ? 'FULL POWER!' : 'CAST POWER', cx, cy - r - 14);
+    }
     ctx.fillStyle = '#ffd75e';
     ctx.beginPath(); ctx.arc(ax, ay, 3.6, 0, Math.PI * 2); ctx.fill();
     // Dotted preview arc.

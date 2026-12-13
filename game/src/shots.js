@@ -88,6 +88,7 @@ export function stageShot(g, name) {
     g.t = 44.8;
     g.mode = 'catch';
     g.lastCatch = { speciesId: 'mooncarp', kg: 5.6, value: 148 };
+    g.lastCatchNew = true;
     g.creel.push(g.lastCatch);
     g.catchCount = 15; g.dayCatch = 8;
     g.journal.mooncarp = { count: 1, bestKg: 5.6 };
