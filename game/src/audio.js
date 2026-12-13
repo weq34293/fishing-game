@@ -95,6 +95,13 @@ export const sfx = {
     if (rarity >= 3) tone(1568, 0.6, 'sine', 0.14, null, n * 0.11);
   },
   dayEnd()  { [392, 494, 587, 784].forEach((f, i) => tone(f, 0.5, 'triangle', 0.12, null, i * 0.16)); },
+  thunder() {
+    // Rolling storm crack: low noise swell under a bright snap.
+    noise(1.6, 0.34, 140);
+    noise(0.9, 0.20, 320, 0.12);
+    tone(58, 1.4, 'sine', 0.22, 38);
+  },
+  stormWarn() { tone(392, 0.3, 'triangle', 0.14); tone(311, 0.42, 'triangle', 0.14, null, 0.2); },
   pluck() {
     // Sparse pentatonic plucks over the lake pad — the game's quiet music.
     const scale = [262, 294, 330, 392, 440, 523, 587];

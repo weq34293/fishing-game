@@ -4,7 +4,8 @@
 // creel at the dockside shop and beat the day's quota.
 import { W, H, SURFACE, ROD_TIP, BAITS, UPGRADES } from './config.js';
 import { newGame, seedLake, updateFish, updateParticles, splash, sparkle,
-         rollCatch, recordCatch, creelValue, dayValue, quota, baitOf } from './world.js';
+         rollCatch, recordCatch, creelValue, dayValue, quota, baitOf,
+         updateStorm } from './world.js';
 import { drawScene } from './render.js';
 import { drawHud, shopRows } from './hud.js';
 import { makeInput } from './input.js';
@@ -343,6 +344,19 @@ function update(dt) {
     default: break;
   }
 
+  // The squall runs on fishing time: it can break over a cast, a lure
+  // swim or a fight, and landing a fish inside it pays double.
+  if (fishing) {
+    updateStorm(g, dt);
+    if (g.stormEvent === 'start') {
+      toast('⚡ STORM FRENZY! The lake goes wild — catches worth ×2!', 3.2);
+      sfx.thunder();
+    } else if (g.stormEvent === 'bolt') {
+      sfx.thunder();
+    } else if (g.stormEvent === 'end') {
+      toast('The storm passes… the lake settles', 2.4);
+    }
+  }
   updateFish(g, dt);
   updateParticles(g, dt);
 }

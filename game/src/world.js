@@ -49,6 +49,12 @@ export function newGame(seed = 20261213) {
     toast: '', toastT: 0,
     shopCursor: 0,
     paused: false,
+    // STORM FRENZY: a squall rolls over the lake, the whole food chain
+    // goes wild — fish commit to the glow far faster, leap clear of the
+    // surface, and anything landed mid-storm is worth double.
+    storm: { active: false, t: 0, dur: 26, next: 34, flash: 0, boltX: 900, jumpClock: 0 },
+    jumpers: [],            // ambient fish leaping during the frenzy
+    stormEvent: '',         // 'start' | 'end' | '' — main.js toasts + sfx
     stats: { casts: 0, hookedCount: 0, lost: 0, perfect: 0 },
   };
 }
@@ -121,8 +127,65 @@ export function rollCatch(g, fish) {
   const sp = fish.sp;
   const kg = Math.round((sp.kg[0] + (sp.kg[1] - sp.kg[0]) *
     Math.pow(g.rng.next(), 1.4) * fish.sizeMul) * 10) / 10;
-  const value = Math.max(2, Math.round(kg * sp.price * (1 + sp.rarity * 0.25)));
-  return { speciesId: sp.id, kg, value };
+  const stormBonus = g.storm.active ? 2 : 1;
+  const value = Math.max(2, Math.round(
+    kg * sp.price * (1 + sp.rarity * 0.25) * stormBonus));
+  return { speciesId: sp.id, kg, value, stormBonus };
+}
+
+// The squall clock. First storm is guaranteed early so every player meets
+// it; after that it returns on a loose rhythm. While it rages, ambient
+// fish leap clear of the water and lightning strobes the lake.
+export function updateStorm(g, dt) {
+  const s = g.storm;
+  g.stormEvent = '';
+  if (s.flash > 0) s.flash -= dt * 3.2;
+  if (!s.active) {
+    s.next -= dt;
+    if (s.next <= 0) {
+      s.active = true;
+      s.t = s.dur;
+      s.flash = 1;
+      s.boltX = g.rng.range(520, 1180);
+      g.stormEvent = 'start';
+    }
+  } else {
+    s.t -= dt;
+    if (g.rng.chance(dt * 0.22)) {          // lightning strike
+      s.flash = 1;
+      s.boltX = g.rng.range(460, 1220);
+      g.stormEvent = 'bolt';
+    }
+    s.jumpClock -= dt;
+    if (s.jumpClock <= 0) {                 // a fish throws itself skyward
+      s.jumpClock = g.rng.range(0.45, 1.0);
+      const pool = SPECIES.filter(sp => sp.len >= 52 && sp.len <= 150);
+      const sp = pool[g.rng.int(0, pool.length - 1)];
+      const dir = g.rng.chance(0.5) ? 1 : -1;
+      g.jumpers.push({
+        sp, dir, len: sp.len * g.rng.range(0.95, 1.45),
+        x: g.rng.range(470, 1200), y: SURFACE - 4,
+        vx: dir * g.rng.range(60, 170), vy: -g.rng.range(330, 520),
+        phase: g.rng.range(0, 6),
+      });
+      splash(g, g.jumpers[g.jumpers.length - 1].x, SURFACE, 12, 0.8);
+    }
+    if (s.t <= 0) {
+      s.active = false;
+      s.next = g.rng.range(55, 95);
+      g.stormEvent = 'end';
+    }
+  }
+  for (const j of g.jumpers) {
+    j.vy += 900 * dt;
+    j.x += j.vx * dt;
+    j.y += j.vy * dt;
+    if (j.y > SURFACE + 6 && j.vy > 0 && !j.landed) {
+      j.landed = true;
+      splash(g, j.x, SURFACE, 16, 1.0);
+    }
+  }
+  g.jumpers = g.jumpers.filter(j => !j.landed);
 }
 
 export function recordCatch(g, caught) {
@@ -151,7 +214,11 @@ export function updateFish(g, dt) {
       const d = Math.hypot(f.x - g.lure.x, f.y - g.lure.y);
       const sameBand = g.lure.y >= band.y0 - 30 && g.lure.y < band.y1 + 30;
       const baitMatch = f.sp.bait === g.baitId;
-      const appetite = (baitMatch ? 1.6 : 0.55) * (sameBand ? 1 : 0.25);
+      // Storm frenzy: hunger overrides caution — interest builds ~3x and
+      // even the wrong bait in the wrong band gets investigated.
+      const frenzy = g.storm.active ? 2.9 : 1;
+      const appetite = (baitMatch ? 1.6 : 0.55) *
+        (sameBand || g.storm.active ? 1 : 0.25) * frenzy;
       if (d < glow * 2.6) {
         f.interest = clamp(f.interest + dt * appetite * (1.4 - d / (glow * 2.6)), 0, 1.2);
       } else {
@@ -180,7 +247,7 @@ export function updateFish(g, dt) {
     }
 
     if (f.state === 'cruise' || f.state === 'flee') {
-      const sp = f.speed * (f.state === 'flee' ? 4.2 : 1);
+      const sp = f.speed * (f.state === 'flee' ? 4.2 : g.storm.active ? 1.9 : 1);
       f.x += f.dir * sp * dt;
       f.y += Math.sin(g.t * 0.9 + f.phase) * 9 * dt + (f.homeY - f.y) * 0.25 * dt;
       if (f.x > 1245) f.dir = -1;

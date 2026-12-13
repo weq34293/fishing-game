@@ -25,6 +25,11 @@ journal, and beat each day's quota before the lake settles at night.
   at dawn, so sell before you sleep.
 - The day runs dawn → noon → dusk → night; species feed in different hours
   and bands. Moon Carp and Old Glassback only rise at night, on star bait.
+- **STORM FRENZY**: a squall rolls over the lake a few times a day — rain,
+  lightning, whitecaps, and fish leaping clear of the surface. While it
+  rages, hunger overrides caution (bites come ~3× faster, any bait, any
+  band) and **every fish landed is worth double**. When the banner drops,
+  cast fast and fight hard before it passes.
 
 ## Layout
 
@@ -40,5 +45,5 @@ journal, and beat each day's quota before the lake settles at night.
 - `main.ts` — hand-in program: copies `game/` + `screenshots/` to `/output`
   and writes `dossier.json` via `vendor/makefun-game.ts`.
 - `serve.ts` — `node serve.ts` serves the game at http://localhost:8080.
-- `screenshots/` — four real renders (`?shot=cover|deep|catch|shop` stages
+- `screenshots/` — four real renders (`?shot=cover|storm|catch|shop` stages
   the same states a player reaches).

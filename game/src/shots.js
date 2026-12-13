@@ -41,28 +41,65 @@ export function stageShot(g, name) {
   g.paused = true;
 
   if (name === 'cover') {
-    // The peak moment: a giant Sun Carp breaches on a singing line at dusk.
-    g.dayClock = 0.70;                  // dusk
+    // The peak moment: Old Glassback, the crowned legendary, breaches
+    // clear of the lake on a singing line at dusk — teal and gold against
+    // the orange sky, splash crown under it, the whole lake watching.
+    g.dayClock = 0.72;                  // dusk
     g.t = 12.4;
     g.mode = 'fight';
     g.fish = [];
-    placeFish(g, 'koi', 560, 356, 1, 0.95);
-    placeFish(g, 'perch', 1010, 368, -1, 1.0);
-    placeFish(g, 'pike', 700, 468, 1, 1.05);
-    placeFish(g, 'eel', 1080, 560, -1, 1.0);
-    placeFish(g, 'angler', 1124, 658, -1, 1.05);
-    const carp = placeFish(g, 'suncarp', 852, 188, -1, 1.72);
-    g.hooked = carp;
-    g.fightDist = 54;
-    g.strain = 68;
+    placeFish(g, 'koi', 540, 360, 1, 1.0);
+    placeFish(g, 'perch', 1030, 372, -1, 1.05);
+    placeFish(g, 'pike', 680, 472, 1, 1.1);
+    placeFish(g, 'trout', 1050, 466, -1, 1.0);
+    placeFish(g, 'eel', 560, 566, 1, 1.05);
+    placeFish(g, 'angler', 1100, 656, -1, 1.1);
+    const king = placeFish(g, 'glassback', 842, 182, -1, 1.92);
+    g.hooked = king;
+    g.fightDist = 56;
+    g.strain = 76;
     g.surge = 1.2;
     g.breachT = 0.42;
-    splash(g, 852, SURFACE, 46, 1.55);
-    splash(g, 760, SURFACE, 18, 0.9);
-    for (const p of g.particles) { p.age = p.life * 0.35; p.y += p.vy * 0.16; p.x += p.vx * 0.16; }
-    g.ripples.push({ x: 852, y: SURFACE + 3, r: 82, age: 0.5 });
-    g.ripples.push({ x: 852, y: SURFACE + 3, r: 44, age: 0.2 });
-  } else if (name === 'deep') {
+    splash(g, 838, SURFACE, 70, 1.9);
+    splash(g, 720, SURFACE, 26, 1.1);
+    splash(g, 960, SURFACE, 22, 1.0);
+    for (const p of g.particles) { p.age = p.life * 0.32; p.y += p.vy * 0.17; p.x += p.vx * 0.17; }
+    g.ripples.push({ x: 838, y: SURFACE + 3, r: 110, age: 0.55 });
+    g.ripples.push({ x: 838, y: SURFACE + 3, r: 58, age: 0.22 });
+  } else if (name === 'storm' || name === 'deep') {
+    // STORM FRENZY mid-squall: rain, a lightning strike, fish leaping
+    // clear of the heaving surface while the glow lure draws a crowd.
+    g.dayClock = 0.68;                  // dusk under the squall
+    g.t = 30.2;
+    g.mode = 'lure';
+    g.baitId = 'glow';
+    g.storm.active = true;
+    g.storm.t = 17;
+    g.storm.flash = 0.62;
+    g.storm.boltX = 1086;
+    g.fish = [];
+    placeFish(g, 'koi', 560, 362, 1, 1.05);
+    placeFish(g, 'suncarp', 1080, 366, -1, 1.1);
+    placeFish(g, 'pike', 600, 470, 1, 1.1);
+    placeFish(g, 'trout', 1120, 462, -1, 1.05);
+    const eel = placeFish(g, 'eel', 790, 548, 1, 1.3);
+    placeFish(g, 'catfish', 1060, 578, -1, 1.2);
+    placeFish(g, 'sturgeon', 580, 596, 1, 1.1);
+    placeFish(g, 'angler', 1052, 658, -1, 1.0);
+    g.lure.x = 900; g.lure.y = 548; g.lure.inWater = true;
+    g.interested = eel;
+    eel.interest = 0.9;
+    g.nibble = 0.9;
+    const jumper = (id, x, y, dir, vy, mul) => {
+      const sp = speciesById(id);
+      g.jumpers.push({ sp, dir, len: sp.len * mul, x, y, vx: dir * 110, vy, phase: x * 0.01 });
+      splash(g, x - dir * 60, SURFACE, 18, 1.0);
+    };
+    jumper('suncarp', 548, 238, 1, -300, 1.3);
+    jumper('koi', 852, 252, -1, 140, 1.2);
+    jumper('pike', 1164, 232, -1, -200, 1.15);
+    for (const p of g.particles) { p.age = p.life * 0.3; p.y += p.vy * 0.14; p.x += p.vx * 0.14; }
+  } else if (name === 'deep-old') {
     // Steering the glow through the twilight: ecology on show.
     g.dayClock = 0.90;                  // night
     g.t = 30.2;
@@ -87,7 +124,7 @@ export function stageShot(g, name) {
     g.dayClock = 0.93;
     g.t = 44.8;
     g.mode = 'catch';
-    g.lastCatch = { speciesId: 'mooncarp', kg: 5.6, value: 148 };
+    g.lastCatch = { speciesId: 'mooncarp', kg: 6.4, value: 296, stormBonus: 2 };
     g.lastCatchNew = true;
     g.creel.push(g.lastCatch);
     g.catchCount = 15; g.dayCatch = 8;

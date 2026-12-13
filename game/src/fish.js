@@ -25,10 +25,11 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   const belly = dark ? 'rgba(8,24,40,0.85)' : sp.belly;
   const fin = dark ? 'rgba(8,24,40,0.85)' : sp.fin;
 
-  // Tail fin (forked), wagging around the peduncle.
+  // Tail fin (forked), wagging around the peduncle, with fin rays.
   ctx.save();
   ctx.translate(-L * 0.36, 0);
   ctx.rotate(wag);
+  ctx.globalAlpha = alpha * 0.92;
   ctx.fillStyle = fin;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -37,7 +38,18 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.quadraticCurveTo(-L * 0.16, Hh * 0.10, -L * 0.27, Hh * 0.78);
   ctx.quadraticCurveTo(-L * 0.20, Hh * 0.62, 0, 0);
   ctx.fill();
+  if (!dark) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = Math.max(1, L * 0.008);
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-L * 0.02, 0);
+      ctx.quadraticCurveTo(-L * 0.15, i * Hh * 0.20, -L * 0.24, i * Hh * 0.33);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
+  ctx.globalAlpha = alpha;
 
   // Dorsal fin.
   ctx.fillStyle = fin;
@@ -47,11 +59,17 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.quadraticCurveTo(-L * 0.02, -Hh * 0.30, -L * 0.22, -Hh * 0.34);
   ctx.fill();
   if (sp.pattern === 'crown' && !dark) {
-    ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = Math.max(2, L * 0.02); ctx.lineCap = 'round';
+    // Short gold crown spines along the dorsal ridge.
+    ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = Math.max(2.5, L * 0.024); ctx.lineCap = 'round';
     for (let i = 0; i < 5; i++) {
       const sx = -L * 0.16 + i * L * 0.09;
-      ctx.beginPath(); ctx.moveTo(sx, -Hh * 0.42);
-      ctx.lineTo(sx - L * 0.03, -Hh * (0.78 + 0.1 * Math.sin(i))); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx, -Hh * 0.40);
+      ctx.lineTo(sx - L * 0.025, -Hh * (0.64 + 0.07 * Math.sin(i * 1.4))); ctx.stroke();
+      ctx.fillStyle = '#ffd75e';
+      ctx.beginPath();
+      ctx.arc(sx - L * 0.025, -Hh * (0.64 + 0.07 * Math.sin(i * 1.4)),
+              Math.max(2, L * 0.014), 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -69,7 +87,29 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.quadraticCurveTo(L * 0.30, Hh * 0.52, L * 0.50, 0);             // belly to nose
   ctx.fill();
 
-  if (!dark) drawPattern(ctx, sp, L, Hh, t);
+  if (!dark) {
+    drawPattern(ctx, sp, L, Hh, t);
+    // Wet rim light along the back + a soft belly bounce: kills the flat
+    // vector look, reads as a slick body catching the sky.
+    ctx.save();
+    bodyPath(ctx, L, Hh);
+    ctx.clip();
+    const shade = ctx.createLinearGradient(0, -Hh * 0.55, 0, Hh * 0.55);
+    shade.addColorStop(0, 'rgba(10,30,55,0.34)');
+    shade.addColorStop(0.38, 'rgba(10,30,55,0)');
+    shade.addColorStop(0.82, 'rgba(255,255,255,0)');
+    shade.addColorStop(1, 'rgba(255,255,255,0.30)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-L * 0.45, -Hh * 0.6, L, Hh * 1.2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = Math.max(1.6, L * 0.020);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(L * 0.42, -Hh * 0.20);
+    ctx.quadraticCurveTo(L * 0.10, -Hh * 0.50, -L * 0.30, -Hh * 0.30);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Pectoral fin, flapping.
   ctx.save();
@@ -91,12 +131,29 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.beginPath();
   ctx.arc(L * 0.24, 0, Hh * 0.34, -1.1, 1.1);
   ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(L * 0.47, Hh * 0.06, L * 0.045, 0.4, 2.4);
-  ctx.stroke();
+  if (opts.hooked) {
+    // Gaping mouth around the hook: the fight reads at thumbnail size.
+    ctx.fillStyle = '#7a2430';
+    ctx.beginPath();
+    ctx.ellipse(L * 0.462, Hh * 0.09, L * 0.034, Hh * 0.125, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e88ca0';
+    ctx.beginPath();
+    ctx.ellipse(L * 0.458, Hh * 0.14, L * 0.020, Hh * 0.06, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20,40,60,0.55)';
+    ctx.lineWidth = Math.max(2, L * 0.016);
+    ctx.beginPath();
+    ctx.ellipse(L * 0.462, Hh * 0.09, L * 0.034, Hh * 0.125, 0.25, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(L * 0.47, Hh * 0.06, L * 0.045, 0.4, 2.4);
+    ctx.stroke();
+  }
 
   // Eye: white, pupil, glint. Hooked fish get a wide eye.
-  const ex = L * 0.36, ey = -Hh * 0.14, er = Math.min(11, Math.max(2.5, L * 0.045));
+  const ex = L * 0.36, ey = -Hh * 0.14, er = Math.min(15, Math.max(2.8, L * 0.055));
   ctx.fillStyle = '#ffffff';
   ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#10202e';
@@ -121,16 +178,39 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.restore();
 }
 
-function drawPattern(ctx, sp, L, Hh, t) {
-  ctx.save();
-  // Clip to the body silhouette so patterns never spill.
+function bodyPath(ctx, L, Hh) {
   ctx.beginPath();
   ctx.moveTo(L * 0.50, 0);
   ctx.quadraticCurveTo(L * 0.30, -Hh * 0.52, -L * 0.05, -Hh * 0.46);
   ctx.quadraticCurveTo(-L * 0.34, -Hh * 0.34, -L * 0.42, 0);
   ctx.quadraticCurveTo(-L * 0.34, Hh * 0.34, -L * 0.05, Hh * 0.46);
   ctx.quadraticCurveTo(L * 0.30, Hh * 0.52, L * 0.50, 0);
+  ctx.closePath();
+}
+
+function drawPattern(ctx, sp, L, Hh, t) {
+  ctx.save();
+  // Clip to the body silhouette so patterns never spill.
+  bodyPath(ctx, L, Hh);
   ctx.clip();
+  // Universal scale texture under every pattern: rows of faint arcs,
+  // sized in absolute px so a legendary does not wear dinner plates.
+  const step = Math.min(30, Math.max(13, L * 0.09));
+  const cols = Math.ceil(L * 0.88 / step);
+  const rows = Math.max(3, Math.round(Hh * 0.92 / (step * 0.72)));
+  for (const [style, dy] of [['rgba(255,255,255,0.26)', 0], ['rgba(15,40,65,0.15)', 2.5]]) {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = Math.max(1, L * 0.008);
+    for (let row = 0; row < rows; row++) {
+      for (let i = 0; i < cols; i++) {
+        const sx = L * 0.38 - i * step - (row % 2) * step * 0.5;
+        const sy = -Hh * 0.40 + row * step * 0.72 + dy;
+        ctx.beginPath();
+        ctx.arc(sx, sy, step * 0.52, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      }
+    }
+  }
 
   if (sp.pattern === 'stripes') {
     ctx.fillStyle = 'rgba(18,60,40,0.45)';
@@ -152,17 +232,12 @@ function drawPattern(ctx, sp, L, Hh, t) {
       ctx.fill();
     }
   } else if (sp.pattern === 'scales') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-    ctx.lineWidth = Math.max(1.2, L * 0.012);
-    for (let row = 0; row < 3; row++) {
-      for (let i = 0; i < 6; i++) {
-        const sx = L * 0.26 - i * L * 0.11 - (row % 2) * L * 0.05;
-        const sy = -Hh * 0.24 + row * Hh * 0.24;
-        ctx.beginPath(); ctx.arc(sx, sy, L * 0.055, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-      }
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.20)';
-    ctx.fillRect(-L * 0.42, -Hh * 0.52, L * 0.92, Hh * 0.22);
+    // Sunlit sheen band; the fine scale arcs come from the universal layer.
+    const sheen = ctx.createLinearGradient(0, -Hh * 0.52, 0, Hh * 0.1);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.34)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(-L * 0.42, -Hh * 0.52, L * 0.92, Hh * 0.62);
   } else if (sp.pattern === 'glow') {
     const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
     ctx.fillStyle = `rgba(255,231,150,${pulse})`;

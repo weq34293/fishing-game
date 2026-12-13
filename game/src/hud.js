@@ -11,6 +11,7 @@ const PAPER = 'rgba(8,30,46,0.82)';
 
 export function drawHud(ctx, g) {
   drawTopBar(ctx, g);
+  if (g.storm.active) drawStormBanner(ctx, g);
   if (g.mode === 'aim' || g.mode === 'lure' || g.mode === 'cast') drawBaitTray(ctx, g);
   if (g.mode === 'fight') drawFightBar(ctx, g);
   if (g.mode === 'lure') drawNibbleMeter(ctx, g);
@@ -23,143 +24,132 @@ export function drawHud(ctx, g) {
   if (g.toastT > 0 && !['shop', 'journal'].includes(g.mode)) drawToast(ctx, g);
 }
 
-function chip(ctx, x, y, w, label, value, accent = '#ffd75e') {
-  ctx.fillStyle = PAPER;
-  roundRect(ctx, x, y, w, 58, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
-  roundRect(ctx, x, y, w, 58, 14); ctx.stroke();
-  ctx.textAlign = 'left';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText(label, x + 14, y + 20);
-  ctx.font = '900 27px system-ui, sans-serif';
-  ctx.fillStyle = accent;
-  ctx.fillText(value, x + 14, y + 49);
-}
-
+// One slim strip carries everything: title, catch count, today's value
+// against quota, coins, day phase. The sky belongs to the fish, not panels.
 function drawTopBar(ctx, g) {
-  // Title block, top-left.
-  ctx.textAlign = 'left';
-  ctx.font = '900 34px Georgia, serif';
-  ctx.fillStyle = 'rgba(6,24,38,0.55)';
-  ctx.fillText('GLASSLAKE', 23, 47);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('GLASSLAKE', 20, 44);
-  ctx.font = '700 14px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(255,240,205,0.95)';
-  ctx.fillText('steer the glow · hook the deep', 22, 66);
-
-  chip(ctx, 392, 14, 150, 'FISH CAUGHT', String(g.catchCount), '#7fe0d4');
-  chip(ctx, 554, 14, 196, "TODAY'S VALUE", '$' + dayValue(g), '#ffd75e');
-  chip(ctx, 762, 14, 150, 'COINS', '$' + g.coins, '#ffb02e');
-
-  // Day clock + quota progress, top-right.
   const phase = phaseOf(g);
-  ctx.fillStyle = PAPER;
-  roundRect(ctx, 924, 14, 342, 58, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
-  roundRect(ctx, 924, 14, 342, 58, 14); ctx.stroke();
+  ctx.fillStyle = 'rgba(7,28,44,0.78)';
+  roundRect(ctx, 12, 10, W - 24, 46, 23); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5;
+  roundRect(ctx, 12, 10, W - 24, 46, 23); ctx.stroke();
+
   ctx.textAlign = 'left';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText(`DAY ${g.day} · ${phase.name}`, 938, 34);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ffe9a8';
-  ctx.fillText(`QUOTA $${quota(g)}`, 1252, 34);
-  // Sun-path track.
+  ctx.font = '900 27px Georgia, serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('GLASSLAKE', 34, 43);
+
+  const stat = (x, label, value, accent) => {
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,232,248,0.85)';
+    ctx.fillText(label, x, 28);
+    ctx.font = '900 21px system-ui, sans-serif';
+    ctx.fillStyle = accent;
+    ctx.fillText(value, x, 50);
+  };
+  stat(268, 'FISH', String(g.catchCount), '#7fe0d4');
+  stat(348, "TODAY'S VALUE", '$' + dayValue(g), '#ffd75e');
+  stat(512, 'COINS', '$' + g.coins, '#ffb02e');
+
+  // Quota progress with the sun riding the track.
+  ctx.font = '800 11px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(200,232,248,0.85)';
+  ctx.fillText(`DAY ${g.day} · ${phase.name} · QUOTA $${quota(g)}`, 640, 28);
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  roundRect(ctx, 938, 44, 314, 9, 5); ctx.fill();
+  roundRect(ctx, 640, 36, 560, 11, 6); ctx.fill();
   const q = clamp(dayValue(g) / quota(g), 0, 1);
   ctx.fillStyle = q >= 1 ? '#7fe0a8' : '#ffd75e';
-  roundRect(ctx, 938, 44, Math.max(10, 314 * q), 9, 5); ctx.fill();
-  const sunX = 938 + 314 * g.dayClock;
+  roundRect(ctx, 640, 36, Math.max(12, 560 * q), 11, 6); ctx.fill();
+  const sunX = 640 + 560 * g.dayClock;
   ctx.fillStyle = '#fff3c4';
-  ctx.beginPath(); ctx.arc(sunX, 48.5, 8, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(sunX, 48.5, 8, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sunX, 41.5, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(sunX, 41.5, 9, 0, Math.PI * 2); ctx.stroke();
+}
+
+// The frenzy announces itself: a pulsing pill with its countdown bar.
+function drawStormBanner(ctx, g) {
+  const s = g.storm;
+  const pulse = 1 + Math.sin(g.t * 7) * 0.03;
+  ctx.save();
+  ctx.translate(W / 2, 92);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = 'rgba(30,32,86,0.92)';
+  roundRect(ctx, -252, -27, 504, 54, 27); ctx.fill();
+  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3;
+  roundRect(ctx, -252, -27, 504, 54, 27); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = '900 27px system-ui, sans-serif';
+  ctx.fillStyle = '#ffe95e';
+  ctx.fillText('⚡ STORM FRENZY — CATCHES ×2 ⚡', 0, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  roundRect(ctx, -220, 13, 440, 7, 4); ctx.fill();
+  ctx.fillStyle = '#54c8ff';
+  roundRect(ctx, -220, 13, Math.max(8, 440 * clamp(s.t / s.dur, 0, 1)), 7, 4); ctx.fill();
+  ctx.restore();
 }
 
 function drawBaitTray(ctx, g) {
-  const x = 14, y = 524, w = 342;
-  ctx.fillStyle = PAPER;
-  roundRect(ctx, x, y, w, 84, 14); ctx.fill();
+  const x = 14, y = 556, w = 318;
+  ctx.fillStyle = 'rgba(7,28,44,0.72)';
+  roundRect(ctx, x, y, w, 62, 14); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
-  roundRect(ctx, x, y, w, 84, 14); ctx.stroke();
+  roundRect(ctx, x, y, w, 62, 14); ctx.stroke();
   ctx.textAlign = 'left';
-  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.font = '800 11px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText('BAIT  [1-4]', x + 14, y + 20);
+  ctx.fillText('BAIT [1-4]', x + 12, y + 17);
   BAITS.forEach((b, i) => {
-    const bx = x + 14 + i * 80;
+    const bx = x + 12 + i * 75;
     const active = g.baitId === b.id;
     ctx.fillStyle = active ? '#ffd75e' : 'rgba(255,255,255,0.12)';
-    roundRect(ctx, bx, y + 28, 72, 44, 10); ctx.fill();
+    roundRect(ctx, bx, y + 22, 68, 32, 9); ctx.fill();
     ctx.fillStyle = active ? INK : '#eaf6ff';
-    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.font = '900 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(b.name.split(' ')[0].toUpperCase(), bx + 36, y + 48);
-    ctx.font = '800 13px system-ui, sans-serif';
-    ctx.fillText('× ' + g.baitStock[b.id], bx + 36, y + 66);
+    ctx.fillText(b.name.split(' ')[0].toUpperCase() + ' ×' + g.baitStock[b.id], bx + 34, y + 43);
   });
   ctx.textAlign = 'left';
 }
 
 function drawFightBar(ctx, g) {
-  const x = 330, y = 600, w = 620;
-  ctx.fillStyle = PAPER;
-  roundRect(ctx, x, y - 6, w, 116, 16); ctx.fill();
+  const x = 360, y = 618, w = 560;
+  ctx.fillStyle = 'rgba(7,28,44,0.84)';
+  roundRect(ctx, x, y, w, 88, 16); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5;
-  roundRect(ctx, x, y - 6, w, 116, 16); ctx.stroke();
+  roundRect(ctx, x, y, w, 88, 16); ctx.stroke();
 
   const f = g.hooked;
   ctx.textAlign = 'left';
-  ctx.font = '900 21px system-ui, sans-serif';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(f ? f.sp.name.toUpperCase() + ' ON THE LINE!' : 'FISH ON!', x + 20, y + 32);
+  ctx.font = '900 20px system-ui, sans-serif';
+  ctx.fillStyle = f && f.sp.rarity >= 4 ? '#ffd75e' : '#ffffff';
+  ctx.fillText(f ? (f.sp.rarity >= 4 ? '👑 ' : '') + f.sp.name.toUpperCase() + ' ON THE LINE!' : 'FISH ON!',
+               x + 18, y + 30);
   ctx.textAlign = 'right';
-  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.font = '900 15px system-ui, sans-serif';
   ctx.fillStyle = g.surge > 0 ? '#ff7a5c' : '#7fe0a8';
-  ctx.fillText(g.surge > 0 ? 'IT RUNS — LET GO!' : 'REEL IT IN!', x + w - 20, y + 32);
+  ctx.fillText(g.surge > 0 ? 'IT RUNS — LET GO!' : 'REEL IT IN!', x + w - 18, y + 30);
 
-  // Distance-to-dock bar.
-  ctx.textAlign = 'left';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText('DISTANCE', x + 20, y + 54);
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  roundRect(ctx, x + 104, y + 43, w - 124, 14, 7); ctx.fill();
-  ctx.fillStyle = '#54c8ff';
-  roundRect(ctx, x + 104, y + 43, Math.max(8, (w - 124) * (1 - g.fightDist / 100)), 14, 7); ctx.fill();
-
-  // Line strain bar: green -> amber -> red snap zone.
-  ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText('LINE STRAIN', x + 20, y + 82);
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  roundRect(ctx, x + 104, y + 71, w - 124, 14, 7); ctx.fill();
+  // Two slim bars: distance home, line strain to snap point.
+  const bar = (by, label, frac, color) => {
+    ctx.textAlign = 'left';
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(210,235,248,0.9)';
+    ctx.fillText(label, x + 18, by + 11);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    roundRect(ctx, x + 108, by, w - 126, 13, 7); ctx.fill();
+    ctx.fillStyle = color;
+    roundRect(ctx, x + 108, by, Math.max(8, (w - 126) * clamp(frac, 0, 1)), 13, 7); ctx.fill();
+  };
+  bar(y + 40, 'DISTANCE', 1 - g.fightDist / 100, '#54c8ff');
   const s = clamp(g.strain / 100, 0, 1);
-  ctx.fillStyle = s < 0.55 ? '#7fe0a8' : s < 0.8 ? '#ffd75e' : '#ff5c47';
-  roundRect(ctx, x + 104, y + 71, Math.max(8, (w - 124) * s), 14, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(255,92,71,0.5)';
-  ctx.fillRect(x + 104 + (w - 124) * 0.86, y + 71, (w - 124) * 0.14, 14);
-  // Fish stamina pips: it tires, your reel gains.
-  ctx.textAlign = 'right';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText('FISH STAMINA', x + w - 118, y + 98);
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = g.fishStamina > i / 5 ? '#ff9d5c' : 'rgba(255,255,255,0.18)';
-    ctx.beginPath();
-    ctx.arc(x + w - 96 + i * 20, y + 94, 6.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(210,235,248,0.85)';
-  ctx.fillText('HOLD to reel · RELEASE on the run · A/D lean', x + 20, y + 98);
+  bar(y + 60, 'LINE STRAIN', s, s < 0.55 ? '#7fe0a8' : s < 0.8 ? '#ffd75e' : '#ff5c47');
+  ctx.fillStyle = 'rgba(255,92,71,0.55)';
+  ctx.fillRect(x + 108 + (w - 126) * 0.86, y + 60, (w - 126) * 0.14, 13);
 }
 
 function drawNibbleMeter(ctx, g) {
   if (!g.interested) return;
-  const x = 470, y = 96, w = 340;
+  const x = 470, y = g.storm.active ? 138 : 84, w = 340;
   ctx.fillStyle = PAPER;
   roundRect(ctx, x, y, w, 46, 23); ctx.fill();
   ctx.font = '900 17px system-ui, sans-serif';
@@ -261,8 +251,19 @@ function drawCatchCard(ctx, g) {
     ctx.closePath(); ctx.fill();
   }
   ctx.restore();
-  drawFish(ctx, sp, W / 2, y + 176, Math.min(430, 240 + c.kg * 14), 1,
+  drawFish(ctx, sp, W / 2, y + 176, Math.min(470, 270 + c.kg * 15), 1,
     { t: g.t, wagSpeed: 5, tilt: Math.sin(g.t * 2.4) * 0.05 });
+  if (c.stormBonus > 1) {
+    ctx.font = '900 19px system-ui, sans-serif';
+    const badge = '⚡ LANDED IN THE STORM FRENZY — VALUE ×2 ⚡';
+    const bw = ctx.measureText(badge).width + 40;
+    ctx.fillStyle = '#2b2f6e';
+    roundRect(ctx, W / 2 - bw / 2, y + 238, bw, 34, 17); ctx.fill();
+    ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2;
+    roundRect(ctx, W / 2 - bw / 2, y + 238, bw, 34, 17); ctx.stroke();
+    ctx.fillStyle = '#ffe95e';
+    ctx.fillText(badge, W / 2, y + 261);
+  }
   ctx.font = '900 46px Georgia, serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(sp.name, W / 2, y + 308);

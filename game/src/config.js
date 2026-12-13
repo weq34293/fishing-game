@@ -34,7 +34,7 @@ export const SPECIES = [
   { id:'sturgeon', name:'Crystal Sturgeon',band:'twilight', len:142, kg:[4.0,12],   price:78,  strength:1.9,  bait:'glow',   pattern:'scales',  body:'#b8e6f0', belly:'#ffffff', fin:'#5e8fd6', hours:['noon','night'],       rarity:3 },
   { id:'mooncarp', name:'Moon Carp',       band:'twilight', len:104, kg:[2.5,7.0],  price:96,  strength:1.5,  bait:'star',   pattern:'glow',    body:'#e8ecff', belly:'#ffffff', fin:'#9a7fe0', hours:['night'],              rarity:3 },
   { id:'angler',   name:'Abyss Angler',    band:'abyss',    len:96,  kg:[2.0,6.5],  price:88,  strength:1.8,  bait:'glow',   pattern:'glow',    body:'#2b2350', belly:'#5a4a8c', fin:'#ffd75e', hours:['dusk','night'],       rarity:3 },
-  { id:'glassback',name:'Old Glassback',   band:'abyss',    len:196, kg:[12,26],    price:240, strength:2.7,  bait:'star',   pattern:'crown',   body:'#7fe0d4', belly:'#eafffb', fin:'#ffb02e', hours:['night'],              rarity:4 },
+  { id:'glassback',name:'Old Glassback',   band:'abyss',    len:196, kg:[12,26],    price:240, strength:2.7,  bait:'star',   pattern:'crown',   body:'#4fd8c8', belly:'#eafffb', fin:'#128a7c', hours:['night'],              rarity:4 },
 ];
 
 export const BAITS = [
