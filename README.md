@@ -1,5 +1,9 @@
 # GLASSLAKE — steer the glow, hook the deep
 
+[![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/weq34293/fishing-game/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/weq34293/fishing-game/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+
 A complete fishing game in a glass cross-section lake. You see the whole
 water column — sunlit shallows, kelp forest, twilight deep and the abyss —
 and every fish that lives in it. Cast from the dock, then **swim your glowing
@@ -15,6 +19,12 @@ journal, and beat each day's quota before the lake settles at night.
 - **Steer the lure** with the mouse or WASD/arrows. Fish notice the glow
   inside its radius; the right bait in the right depth band at the right hour
   draws a bite. Keys **1–4** switch bait, **R** reels in empty.
+- **LURE COMBO HOOPS**: three gold rings hang in the water while the lure
+  swims. Thread the glow through a ring to build the combo — the catch
+  value multiplier climbs **×2 → ×3 → ×4** and fish commit to the glow
+  faster with every ring. Each ring refills a 6-second combo clock; let
+  it run out and the chain snaps back to ×1. Combo and storm bonuses
+  stack toward the same ×4 ceiling.
 - **Strike** the instant `BITE!` flashes — a fast strike is a perfect hookset
   and starts the fight with a calmer line.
 - **Fight**: hold SPACE / mouse to reel, **release while the fish runs** or
@@ -34,7 +44,7 @@ journal, and beat each day's quota before the lake settles at night.
 - **STORM FRENZY**: a squall rolls over the lake a few times a day — rain,
   lightning, whitecaps, and fish leaping clear of the surface. While it
   rages, hunger overrides caution (bites come ~3× faster, any bait, any
-  band) and **every fish landed is worth double**. When the banner drops,
+  band) and **every fish landed is worth double** (stacking with combo toward the ×4 cap). When the banner drops,
   cast fast and fight hard before it passes.
 
 ## Layout
@@ -51,6 +61,6 @@ journal, and beat each day's quota before the lake settles at night.
 - `main.ts` — hand-in program: copies `game/` + `screenshots/` to `/output`
   and writes `dossier.json` via `vendor/makefun-game.ts`.
 - `serve.ts` — `node serve.ts` serves the game at http://localhost:8080.
-- `screenshots/` — four real renders (`?shot=cover|sonar|storm|finale`
-  stages the same states a player reaches: the legendary breach, a sonar
-  echo revealing treasure, the storm frenzy, and the quota celebration).
+- `screenshots/` — four real renders (`?shot=cover|hoops|catch|finale`
+  stages the same states a player reaches: the legendary breach, threading
+  combo hoops at noon, an EPIC catch card, and the dawn quota celebration).

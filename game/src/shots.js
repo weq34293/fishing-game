@@ -1,4 +1,4 @@
-// Staged screenshot scenes (?shot=cover|sonar|storm|finale). Each one puts the
+// Staged screenshot scenes (?shot=cover|hoops|catch|finale; sonar/storm kept). Each one puts the
 // real game into a genuine mid-play state — same state the player reaches —
 // then freezes the clock so the render is deterministic.
 import { SURFACE } from './config.js';
@@ -41,31 +41,67 @@ export function stageShot(g, name) {
   g.paused = true;
 
   if (name === 'cover') {
-    // The peak moment: Old Glassback, the crowned legendary, breaches
-    // clear of the lake on a singing line at dusk — teal and gold against
-    // the orange sky, splash crown under it, the whole lake watching.
+    // The peak moment: Old Glassback breaches at dusk, the whole fish
+    // inside the frame — sail clear of the HUD, tail clear of the edge —
+    // spanning most of the width on a singing line. Sparse lake behind.
     g.dayClock = 0.72;                  // dusk
     g.t = 12.4;
     g.mode = 'fight';
     g.fish = [];
-    placeFish(g, 'koi', 540, 360, 1, 1.0);
-    placeFish(g, 'perch', 1030, 372, -1, 1.05);
-    placeFish(g, 'pike', 680, 472, 1, 1.1);
-    placeFish(g, 'trout', 1050, 466, -1, 1.0);
-    placeFish(g, 'eel', 560, 566, 1, 1.05);
-    placeFish(g, 'angler', 1100, 656, -1, 1.1);
-    const king = placeFish(g, 'glassback', 842, 182, -1, 1.92);
+    placeFish(g, 'koi', 560, 368, 1, 0.95);
+    placeFish(g, 'pike', 1010, 478, -1, 1.0);
+    placeFish(g, 'eel', 600, 572, 1, 1.0);
+    const king = placeFish(g, 'glassback', 802, 198, -1, 2.84);
     g.hooked = king;
     g.fightDist = 56;
     g.strain = 76;
     g.surge = 1.2;
     g.breachT = 0.42;
-    splash(g, 838, SURFACE, 70, 1.9);
-    splash(g, 720, SURFACE, 26, 1.1);
-    splash(g, 960, SURFACE, 22, 1.0);
+    g.hoops.combo = 3;                 // threaded x4 on the way in
+    g.hoops.timer = 5;
+    splash(g, 802, SURFACE, 54, 1.7);
+    splash(g, 640, SURFACE, 26, 1.1);
+    splash(g, 1040, SURFACE, 22, 1.0);
     for (const p of g.particles) { p.age = p.life * 0.32; p.y += p.vy * 0.17; p.x += p.vx * 0.17; }
-    g.ripples.push({ x: 838, y: SURFACE + 3, r: 110, age: 0.55 });
-    g.ripples.push({ x: 838, y: SURFACE + 3, r: 58, age: 0.22 });
+    g.ripples.push({ x: 802, y: SURFACE + 3, r: 150, age: 0.55 });
+    g.ripples.push({ x: 802, y: SURFACE + 3, r: 82, age: 0.22 });
+  } else if (name === 'hoops') {
+    // LURE COMBO HOOPS at noon: the glow threads a diagonal of gold
+    // rings, COMBO x4 banked, a big Sun Carp chasing the light. Bright,
+    // one objective, nothing else competing.
+    g.dayClock = 0.38;                  // noon
+    g.t = 24.6;
+    g.mode = 'lure';
+    g.baitId = 'glow';
+    g.fish = [];
+    const chaser = placeFish(g, 'suncarp', 498, 602, 1, 1.55);
+    chaser.interest = 0.92;
+    chaser.state = 'approach';
+    placeFish(g, 'koi', 1138, 402, -1, 0.95);
+    placeFish(g, 'trout', 520, 402, 1, 0.9);
+    g.interested = chaser;
+    g.nibble = 0.92;
+    g.lure.x = 760; g.lure.y = 490; g.lure.inWater = true;
+    g.hoops.combo = 3;
+    g.hoops.timer = 4.6;
+    g.hoops.rings = [
+      { x: 642, y: 548, r: 40, phase: 0.6, burst: 0.72 },
+      { x: 760, y: 490, r: 40, phase: 2.1, burst: 0 },
+      { x: 940, y: 402, r: 40, phase: 4.0, burst: 0 },
+      { x: 1120, y: 350, r: 40, phase: 1.2, burst: 0 },
+    ];
+    g.lureTrail = [];
+    for (let i = 0; i < 30; i++) {
+      const k = i / 29;
+      g.lureTrail.push({
+        x: 760 - k * 300 + Math.sin(k * 3.4) * 22,
+        y: 490 + k * 140 + Math.sin(k * 5) * 12,
+        age: k * 0.85,
+      });
+    }
+    g.lureTrail.reverse();
+    sparkle(g, 642, 548, 20, '#ffd75e');
+    for (const p of g.particles) p.age = p.life * 0.35;
   } else if (name === 'sonar') {
     // SONAR ECHO at night: the ping rings out from the glow lure, a
     // sunken chest and a moon pearl blaze gold on the floor, and the
@@ -117,7 +153,7 @@ export function stageShot(g, name) {
   } else if (name === 'finale') {
     // The closing celebration: quota smashed, the journal parading,
     // coins piled — the day ends on the win, not the ledger.
-    g.dayClock = 0.97;
+    g.dayClock = 0.10;                  // dawn
     g.t = 61.7;
     g.mode = 'dayend';
     g.coins = 612;
@@ -134,8 +170,7 @@ export function stageShot(g, name) {
       mooncarp: { count: 1, bestKg: 5.6 },
     };
     g.fish = [];
-    placeFish(g, 'koi', 1108, 362, -1, 1.0);
-    placeFish(g, 'angler', 1120, 660, -1, 1.05);
+    placeFish(g, 'koi', 1140, 392, -1, 0.95);
     sparkle(g, 640, 150, 30, '#ffd75e');
     for (const p of g.particles) p.age = p.life * 0.4;
   } else if (name === 'storm' || name === 'deep') {
@@ -202,21 +237,20 @@ export function stageShot(g, name) {
     eel.interest = 0.86;
     g.nibble = 0.86;
   } else if (name === 'catch') {
-    // The reward beat: an epic Moon Carp at night, journal filling in.
-    g.dayClock = 0.93;
+    // The reward beat: an EPIC Moon Carp on the bright card, combo x4
+    // banked into its value, journal stamp thumped on.
+    g.dayClock = 0.70;                  // dusk
     g.t = 44.8;
     g.mode = 'catch';
-    g.lastCatch = { speciesId: 'mooncarp', kg: 6.4, value: 296, stormBonus: 2 };
+    g.lastCatch = { speciesId: 'mooncarp', kg: 6.4, value: 384, stormBonus: 1, comboMult: 4, totalMult: 4 };
     g.lastCatchNew = true;
     g.creel.push(g.lastCatch);
     g.catchCount = 15; g.dayCatch = 8;
-    g.journal.mooncarp = { count: 1, bestKg: 5.6 };
+    g.journal.mooncarp = { count: 1, bestKg: 6.4 };
     g.fish = [];
-    placeFish(g, 'koi', 1064, 360, -1, 1.0);
-    placeFish(g, 'pike', 1046, 466, -1, 1.0);
-    placeFish(g, 'eel', 520, 520, 1, 1.0);
-    placeFish(g, 'angler', 1080, 664, -1, 1.05);
-    sparkle(g, 640, 300, 30, '#ffd75e');
+    placeFish(g, 'koi', 1140, 386, -1, 0.95);
+    placeFish(g, 'pike', 520, 560, 1, 0.95);
+    sparkle(g, 640, 250, 30, '#ffd75e');
     for (const p of g.particles) p.age = p.life * 0.4;
   } else if (name === 'shop') {
     // The day's worth, itemised: sell, bait, gear, quota.

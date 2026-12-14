@@ -1,6 +1,6 @@
 // Scene painter: dusk-to-night sky, glass cross-section lake, dock and
 // angler, taut line, glowing lure. Drawn back to front every frame.
-import { W, H, SURFACE, BANDS, ROD_TIP, bandAt } from './config.js';
+import { W, H, SURFACE, BANDS, ROD_TIP } from './config.js';
 import { drawFish } from './fish.js';
 import { phaseOf, glowRadius } from './world.js';
 import { clamp, lerp } from './rng.js';
@@ -14,6 +14,7 @@ export function drawScene(ctx, g) {
   drawTreasures(ctx, g);
   drawSchools(ctx, g);
   drawSonarRings(ctx, g);
+  drawHoops(ctx, g);
   for (const f of g.fish) {
     if (f === g.hooked) continue;
     const depthShade = f.y > 620 ? 0.75 : 1;
@@ -26,15 +27,6 @@ export function drawScene(ctx, g) {
       ctx.beginPath();
       ctx.ellipse(f.x, f.y, f.len * 0.60, f.len * 0.30, 0, 0, Math.PI * 2);
       ctx.stroke();
-    }
-    if (f === g.interested && (g.mode === 'lure')) {
-      ctx.strokeStyle = 'rgba(255,215,94,0.85)';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([6, 7]);
-      ctx.beginPath();
-      ctx.ellipse(f.x, f.y, f.len * 0.62, f.len * 0.30, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
     }
   }
   drawJumpers(ctx, g);
@@ -60,7 +52,7 @@ function drawBackdropFish(ctx, g) {
     drawFish(ctx, { body: '#0a2c44', belly: '#0a2c44', fin: '#0a2c44',
                     pattern: 'plain', id: 'backdrop' },
              x, s.y + Math.sin(g.t * 0.5 + s.off) * 8, s.len, s.dir,
-             { t: g.t, phase: s.off, silhouette: true, wagSpeed: 2.2, alpha: 0.14 });
+             { t: g.t, phase: s.off, silhouette: true, wagSpeed: 2.2, alpha: 0.05 });
   }
 }
 
@@ -229,9 +221,9 @@ function drawSonarRings(ctx, g) {
 // and alive even where no catchable fish happens to be.
 function drawSchools(ctx, g) {
   const schools = [
-    { y: 366, n: 9, sp: 26, off: 520, c: 'rgba(210,245,255,0.50)' },
-    { y: 468, n: 7, sp: -19, off: 860, c: 'rgba(170,230,210,0.42)' },
-    { y: 566, n: 6, sp: 15, off: 300, c: 'rgba(190,210,255,0.38)' },
+    { y: 366, n: 9, sp: 26, off: 520, c: 'rgba(210,245,255,0.32)' },
+    { y: 468, n: 7, sp: -19, off: 860, c: 'rgba(170,230,210,0.26)' },
+    { y: 566, n: 6, sp: 15, off: 300, c: 'rgba(190,210,255,0.22)' },
   ];
   for (const s of schools) {
     const baseX = 380 + (((s.off + g.t * s.sp) % 820) + 820) % 820;
@@ -253,6 +245,61 @@ function drawSchools(ctx, g) {
   }
 }
 
+
+// LURE COMBO HOOPS: three gold rings hanging in the water. The next ring
+// pulses; a threaded ring bursts into sparkles. One glance reads the
+// objective — swim the glow through the gold.
+function drawHoops(ctx, g) {
+  if (!g.hoops.rings.length) return;
+  if (!['lure', 'bite'].includes(g.mode)) return;
+  const live = g.hoops.rings.filter(r => r.burst <= 0);
+  let next = null, nextD = 1e9;
+  for (const r of live) {
+    const d = Math.hypot(r.x - g.lure.x, r.y - g.lure.y);
+    if (d < nextD) { nextD = d; next = r; }
+  }
+  for (const r of g.hoops.rings) {
+    const bobY = r.y + Math.sin(g.t * 1.8 + r.phase) * 6;
+    if (r.burst > 0) {
+      // Threaded: expanding gold shockwave.
+      const k = 1 - r.burst;
+      ctx.strokeStyle = `rgba(255,215,94,${0.9 * r.burst})`;
+      ctx.lineWidth = 6 - k * 3;
+      ctx.beginPath(); ctx.arc(r.x, bobY, r.r + k * 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,246,205,${0.8 * r.burst})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(r.x, bobY, r.r * 0.8 + k * 60, 0, Math.PI * 2); ctx.stroke();
+      continue;
+    }
+    const isNext = r === next;
+    const pulse = isNext ? 1 + Math.sin(g.t * 5) * 0.07 : 1;
+    const R = r.r * pulse;
+    const halo = ctx.createRadialGradient(r.x, bobY, R * 0.4, r.x, bobY, R * 1.9);
+    halo.addColorStop(0, 'rgba(255,215,94,0)');
+    halo.addColorStop(0.72, `rgba(255,205,80,${isNext ? 0.34 : 0.18})`);
+    halo.addColorStop(1, 'rgba(255,205,80,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(r.x, bobY, R * 1.9, 0, Math.PI * 2); ctx.fill();
+    // The ring itself: thick gold band, bright core line, rotating ticks.
+    ctx.strokeStyle = isNext ? '#ffb02e' : 'rgba(255,176,46,0.78)';
+    ctx.lineWidth = isNext ? 11 : 8;
+    ctx.beginPath(); ctx.arc(r.x, bobY, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,248,220,0.95)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(r.x, bobY, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,215,94,0.9)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const a = g.t * 1.4 + r.phase + i * Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(r.x + Math.cos(a) * (R + 10), bobY + Math.sin(a) * (R + 10));
+      ctx.lineTo(r.x + Math.cos(a) * (R + 20), bobY + Math.sin(a) * (R + 20));
+      ctx.stroke();
+    }
+  }
+}
+
 // Frenzy jumpers: whole fish thrown clear of the surface, arcing over.
 function drawJumpers(ctx, g) {
   for (const j of g.jumpers) {
@@ -265,8 +312,8 @@ function drawJumpers(ctx, g) {
 // Dark foreground kelp silhouettes at the frame edges + a soft vignette:
 // depth cueing that pushes the eye to the lit centre.
 function drawForeground(ctx, g) {
-  ctx.fillStyle = 'rgba(4,26,34,0.55)';
-  for (const [fx, fh, lean] of [[352, 300, 1], [386, 210, 1], [1252, 330, -1], [1218, 230, -1]]) {
+  ctx.fillStyle = 'rgba(6,36,44,0.34)';
+  for (const [fx, fh, lean] of [[356, 170, 1], [388, 120, 1], [1248, 185, -1], [1216, 130, -1]]) {
     const sway = Math.sin(g.t * 0.8 + fx) * 14 * lean;
     ctx.beginPath();
     ctx.moveTo(fx - 13, H);
@@ -277,35 +324,35 @@ function drawForeground(ctx, g) {
   }
   // Reed beds framing the shot: dark stalks with seed heads rising out of
   // the water at both edges — foreground depth the flat scene lacked.
-  ctx.strokeStyle = 'rgba(6,30,36,0.82)';
+  ctx.strokeStyle = 'rgba(10,44,50,0.52)';
   ctx.lineCap = 'round';
   const reeds = [
-    [338, 392, -8], [356, 452, 6], [374, 356, 12],
-    [1218, 372, -12], [1240, 452, -5], [1262, 402, 7], [1278, 330, 14],
+    [342, 592, -8], [360, 626, 6], [378, 572, 12],
+    [1222, 584, -12], [1244, 628, -5], [1264, 600, 7],
   ];
   for (const [rx, top, lean] of reeds) {
     const sway = Math.sin(g.t * 0.9 + rx * 0.05) * 7;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(rx, H);
     ctx.quadraticCurveTo(rx + lean * 0.4 + sway * 0.4, (H + top) / 2,
                          rx + lean + sway, top);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(38,26,14,0.92)';
+    ctx.fillStyle = 'rgba(58,42,24,0.72)';
     ctx.beginPath();
-    ctx.ellipse(rx + lean + sway, top - 16, 6, 22, lean * 0.012, 0, Math.PI * 2);
+    ctx.ellipse(rx + lean + sway, top - 12, 4.5, 15, lean * 0.012, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(6,30,36,0.65)';
+    ctx.strokeStyle = 'rgba(10,44,50,0.40)';
     ctx.lineWidth = 3.4;
     ctx.beginPath();
     ctx.moveTo(rx, H - 60);
-    ctx.quadraticCurveTo(rx - 34, H - 190, rx - 52, H - 300);
+    ctx.quadraticCurveTo(rx - 26, H - 120, rx - 40, H - 185);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(6,30,36,0.82)';
   }
   const vig = ctx.createRadialGradient(W / 2, H * 0.44, H * 0.42, W / 2, H * 0.5, H * 0.98);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(2,10,22,0.34)');
+  vig.addColorStop(1, 'rgba(2,10,22,0.16)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, W, H);
 }
@@ -453,12 +500,12 @@ function cloud(ctx, x, y, r) {
 
 function drawMountains(ctx, g) {
   const phase = phaseOf(g);
-  const far = phase.key === 'night' ? '#16283f' : '#5a6fa8';
-  const near = phase.key === 'night' ? '#0d1c2e' : '#33456e';
+  const far = phase.key === 'night' ? '#16283f' : phase.key === 'noon' ? '#7d94c4' : '#5a6fa8';
+  const near = phase.key === 'night' ? '#0d1c2e' : phase.key === 'noon' ? '#4a6396' : '#33456e';
   ridge(ctx, far, 238, 66, 0);
   ridge(ctx, near, 272, 44, 140);
   // Pine silhouettes on the near shore.
-  ctx.fillStyle = phase.key === 'night' ? '#081626' : '#1e3350';
+  ctx.fillStyle = phase.key === 'night' ? '#081626' : phase.key === 'noon' ? '#2c4a6e' : '#1e3350';
   for (let i = 0; i < 26; i++) {
     const px = 330 + i * 38 + ((i * 53) % 17);
     const ph = 26 + ((i * 37) % 22);
@@ -495,14 +542,14 @@ function drawWater(ctx, g) {
   const phase = phaseOf(g);
   const grad = ctx.createLinearGradient(0, SURFACE, 0, H);
   if (phase.key === 'night') {
-    grad.addColorStop(0, '#1a5278'); grad.addColorStop(0.45, '#123a63');
-    grad.addColorStop(1, '#081a3a');
+    grad.addColorStop(0, '#256a96'); grad.addColorStop(0.45, '#17497a');
+    grad.addColorStop(1, '#0c2a52');
   } else if (phase.key === 'dusk' || phase.key === 'dawn') {
-    grad.addColorStop(0, '#2ba3b8'); grad.addColorStop(0.4, '#1a7d9c');
-    grad.addColorStop(1, '#0e3a66');
+    grad.addColorStop(0, '#3cb8c9'); grad.addColorStop(0.4, '#2392b4');
+    grad.addColorStop(1, '#14507e');
   } else {
-    grad.addColorStop(0, '#3cc2d4'); grad.addColorStop(0.42, '#2194b8');
-    grad.addColorStop(1, '#10477a');
+    grad.addColorStop(0, '#54d2e2'); grad.addColorStop(0.42, '#2ea9c9');
+    grad.addColorStop(1, '#17608f');
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, SURFACE, W, H - SURFACE);
@@ -511,16 +558,13 @@ function drawWater(ctx, g) {
     ctx.fillStyle = band.tint;
     ctx.fillRect(0, band.y0, W, band.y1 - band.y0);
   }
-  // Band seams + labels on the right edge: the ecology is legible at a glance.
-  ctx.font = '700 13px system-ui, sans-serif';
-  ctx.textAlign = 'left';
+  // Band seams only, barely-there: the ecology reads from the fish
+  // themselves; text labels on the water are thumbnail noise.
   for (const band of BANDS) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.setLineDash([3, 9]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.setLineDash([3, 12]);
     ctx.beginPath(); ctx.moveTo(400, band.y1); ctx.lineTo(W, band.y1); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(240,252,255,0.82)';
-    ctx.fillText(band.name, 402, band.y0 + 25);
   }
 
   // God rays slanting from the surface — wide and bright, the glass lake
@@ -582,17 +626,17 @@ function drawKelpAndFloor(ctx, g) {
     ctx.fill();
   }
   // Kelp strands swaying in the kelp band.
-  for (let i = 0; i < 15; i++) {
-    const kx = 400 + i * 60 + ((i * 29) % 24);
-    const kh = 150 + ((i * 47) % 110);
+  for (let i = 0; i < 10; i++) {
+    const kx = 420 + i * 88 + ((i * 29) % 24);
+    const kh = 105 + ((i * 47) % 85);
     const sway = Math.sin(g.t * 0.9 + i * 1.3) * 16;
-    ctx.strokeStyle = i % 2 ? 'rgba(30,150,95,0.85)' : 'rgba(22,120,80,0.9)';
-    ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.strokeStyle = i % 2 ? 'rgba(36,160,102,0.55)' : 'rgba(26,132,88,0.60)';
+    ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(kx, 706);
     ctx.quadraticCurveTo(kx + sway * 0.4, 706 - kh * 0.55, kx + sway, 706 - kh);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(64,190,120,0.8)';
+    ctx.fillStyle = 'rgba(74,200,130,0.55)';
     for (let j = 1; j <= 3; j++) {
       const ly = 706 - kh * j * 0.26;
       const lx = kx + sway * j * 0.24;
@@ -604,7 +648,7 @@ function drawKelpAndFloor(ctx, g) {
   // Coral fans in the twilight.
   for (let i = 0; i < 6; i++) {
     const cx = 520 + i * 140;
-    ctx.strokeStyle = i % 2 ? 'rgba(232,127,160,0.75)' : 'rgba(255,150,90,0.75)';
+    ctx.strokeStyle = i % 2 ? 'rgba(232,127,160,0.45)' : 'rgba(255,150,90,0.45)';
     ctx.lineWidth = 4;
     for (let b = -2; b <= 2; b++) {
       ctx.beginPath();
@@ -760,7 +804,7 @@ function drawAngler(ctx, g) {
   };
   const tip = { x: ROD_TIP.x + bendAmt * 0.55, y: ROD_TIP.y + bendAmt };
   g.rodTipNow = tip;
-  ctx.strokeStyle = '#3d2a18'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3d2a18'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(grip.x - 26, grip.y + 16);
   ctx.quadraticCurveTo(grip.x + 66, grip.y - 66, tip.x, tip.y);
@@ -870,9 +914,9 @@ function drawLure(ctx, g, x, y) {
   }
   // Tiny lantern lure: glass bead, brass cap, hook.
   ctx.fillStyle = '#ffb02e';
-  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, 11.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff0b8';
-  ctx.beginPath(); ctx.arc(x - 2.5, y - 2.5, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 3, y - 3, 5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#8a5f38';
   ctx.fillRect(x - 4, y - 14, 8, 6);
   ctx.strokeStyle = '#dfe9f2'; ctx.lineWidth = 2.4;
@@ -880,18 +924,6 @@ function drawLure(ctx, g, x, y) {
   ctx.moveTo(x, y + 8);
   ctx.quadraticCurveTo(x + 2, y + 18, x + 9, y + 16);
   ctx.stroke();
-  if (g.mode === 'lure') {
-    // Depth readout beside the lure: which band you are fishing.
-    const band = bandAt(y);
-    ctx.font = '800 14px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    const label = Math.max(1, Math.round((y - SURFACE) / 9)) + ' m · ' + band.name;
-    const wpx = ctx.measureText(label).width + 18;
-    ctx.fillStyle = 'rgba(6,26,42,0.72)';
-    roundRect(ctx, x + 18, y - 14, wpx, 26, 13); ctx.fill();
-    ctx.fillStyle = '#ffe9a8';
-    ctx.fillText(label, x + 27, y + 4);
-  }
 }
 
 function drawHooked(ctx, g) {
@@ -924,15 +956,15 @@ function drawHooked(ctx, g) {
     ctx.scale(1, -0.52);
     drawFish(ctx, f.sp, f.x + Math.sin(g.t * 7) * 5, f.y, f.len * 1.12, f.dir, {
       t: g.t, phase: f.phase, silhouette: true, alpha: 0.20,
-      tilt: -0.30 * f.dir, wagSpeed: 13,
+      tilt: -0.17 * f.dir, wagSpeed: 13,
     });
     ctx.restore();
     // Sheet of water peeling off the body.
-    ctx.strokeStyle = 'rgba(235,250,255,0.75)';
-    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = 'rgba(235,250,255,0.38)';
+    ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
-    for (let i = 0; i < 9; i++) {
-      const sx = f.x - f.dir * f.len * (0.05 + i * 0.05);
+    for (let i = 0; i < 6; i++) {
+      const sx = f.x - f.dir * f.len * (0.05 + i * 0.07);
       ctx.beginPath();
       ctx.moveTo(sx, f.y + f.len * 0.10);
       ctx.quadraticCurveTo(sx - f.dir * 16, f.y + f.len * 0.30,
@@ -943,7 +975,7 @@ function drawHooked(ctx, g) {
   drawFish(ctx, f.sp, f.x, f.y, f.len * 1.12, f.dir, {
     t: g.t, phase: f.phase, hooked: true,
     bend: Math.sin(g.t * 9) * 0.8, wagSpeed: 13,
-    tilt: breaching ? -0.30 * f.dir : Math.sin(g.t * 5) * 0.12,
+    tilt: breaching ? -0.17 * f.dir : Math.sin(g.t * 5) * 0.12,
   });
   if (breaching) {
     // Splash crown under the breach: two droplet arcs + foam.

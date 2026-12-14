@@ -63,6 +63,11 @@ export function newGame(seed = 20261213) {
     treasures: [],          // hidden caches {x,y,kind,value,revealedT,taken,phase}
     treasuresFound: 0,
     lureTrail: [],          // fading glow trail: the swim path reads at a glance
+    // LURE COMBO HOOPS: gold rings hang in the water while the lure swims.
+    // Thread the glow through a ring to build the combo — each ring raises
+    // the catch-value multiplier (x2, x3, x4) and makes fish commit faster.
+    // Let the combo clock run out and the chain breaks back to x1.
+    hoops: { combo: 0, timer: 0, rings: [], best: 0, threaded: 0 },
     stats: { casts: 0, hookedCount: 0, lost: 0, perfect: 0 },
   };
 }
@@ -132,14 +137,104 @@ export function seedLake(g, count = 15) {
   seedTreasures(g);
 }
 
+export function comboMult(g) {
+  return Math.min(1 + g.hoops.combo, 4);
+}
+
 export function rollCatch(g, fish) {
   const sp = fish.sp;
   const kg = Math.round((sp.kg[0] + (sp.kg[1] - sp.kg[0]) *
     Math.pow(g.rng.next(), 1.4) * fish.sizeMul) * 10) / 10;
   const stormBonus = g.storm.active ? 2 : 1;
+  const mult = comboMult(g);
+  // Combo and storm stack toward the same x4 ceiling, never past it:
+  // a frenzy catch at combo x2 already pays the maximum.
+  const totalMult = Math.min(4, mult * stormBonus);
   const value = Math.max(2, Math.round(
-    kg * sp.price * (1 + sp.rarity * 0.25) * stormBonus));
-  return { speciesId: sp.id, kg, value, stormBonus };
+    kg * sp.price * (1 + sp.rarity * 0.25) * totalMult));
+  return { speciesId: sp.id, kg, value, stormBonus, comboMult: mult, totalMult };
+}
+
+// --- LURE COMBO HOOPS --------------------------------------------------
+// Three gold rings hang in the water whenever the lure swims. Threading
+// the glow through a ring's centre banks combo: the multiplier climbs
+// x2 -> x3 -> x4, fish notice the lure faster, and the combo clock
+// refills. Miss the clock and the chain snaps back to x1.
+export const COMBO_WINDOW = 6;      // seconds to reach the next ring
+
+function spawnRing(g, near = null) {
+  let x = 640, y = 460;
+  for (let tries = 0; tries < 12; tries++) {
+    // Rings favour a reachable arc around the lure, never on top of it.
+    const ang = g.rng.range(-0.9, 0.9) + (g.rng.chance(0.5) ? 0 : Math.PI);
+    const dist = g.rng.range(190, 360);
+    x = clamp((near ? near.x : g.lure.x) + Math.cos(ang) * dist, 470, 1190);
+    y = clamp((near ? near.y : g.lure.y) + Math.sin(ang) * dist * 0.62,
+              SURFACE + 56, 648);
+    if (g.hoops.rings.every(r => Math.hypot(r.x - x, r.y - y) > 170) &&
+        Math.hypot(g.lure.x - x, g.lure.y - y) > 150) break;
+  }
+  const ring = { x, y, r: 40, phase: g.rng.range(0, Math.PI * 2), burst: 0 };
+  g.hoops.rings.push(ring);
+  return ring;
+}
+
+export function startHoops(g) {
+  g.hoops.combo = 0;
+  g.hoops.timer = 0;
+  g.hoops.rings = [];
+  // First three rings fan out ahead of the splash point so the objective
+  // reads instantly: swim the glow through the gold.
+  const spots = [
+    { x: g.lure.x + 150, y: SURFACE + 120 },
+    { x: g.lure.x + 300, y: SURFACE + 220 },
+    { x: g.lure.x - 170, y: SURFACE + 250 },
+  ];
+  for (const s of spots) {
+    g.hoops.rings.push({
+      x: clamp(s.x, 470, 1190), y: clamp(s.y, SURFACE + 56, 648),
+      r: 40, phase: g.rng.range(0, Math.PI * 2), burst: 0,
+    });
+  }
+}
+
+export function clearHoops(g) {
+  g.hoops.combo = 0;
+  g.hoops.timer = 0;
+  g.hoops.rings = [];
+}
+
+// Per-frame hoop bookkeeping while the lure swims.
+// Returns 'ring' | 'lost' | '' for sound + feedback in main.js.
+export function updateHoops(g, dt) {
+  const h = g.hoops;
+  let event = '';
+  for (const r of h.rings) if (r.burst > 0) r.burst -= dt * 1.6;
+  h.rings = h.rings.filter(r => r.burst > -0.6);
+  if (h.combo > 0) {
+    h.timer -= dt;
+    if (h.timer <= 0) {
+      h.combo = 0;
+      h.timer = 0;
+      event = 'lost';
+    }
+  }
+  for (const r of h.rings) {
+    if (r.burst > 0) continue;
+    if (Math.hypot(r.x - g.lure.x, r.y - g.lure.y) < r.r - 8) {
+      r.burst = 1;
+      h.combo += 1;
+      h.threaded += 1;
+      h.best = Math.max(h.best, h.combo);
+      h.timer = COMBO_WINDOW;
+      sparkle(g, r.x, r.y, 30, '#ffd75e');
+      spawnRing(g, r);
+      event = 'ring';
+      break;
+    }
+  }
+  while (h.rings.filter(r => r.burst <= 0).length < 3) spawnRing(g);
+  return event;
 }
 
 // The squall clock. First storm is guaranteed early so every player meets
@@ -315,8 +410,11 @@ export function updateFish(g, dt) {
       // Storm frenzy: hunger overrides caution — interest builds ~3x and
       // even the wrong bait in the wrong band gets investigated.
       const frenzy = g.storm.active ? 2.9 : 1;
+      // A threaded combo makes the glow irresistible: each ring in the
+      // chain pulls bites in faster.
+      const comboPull = 1 + g.hoops.combo * 0.55;
       const appetite = (baitMatch ? 1.6 : 0.55) *
-        (sameBand || g.storm.active ? 1 : 0.25) * frenzy;
+        (sameBand || g.storm.active ? 1 : 0.25) * frenzy * comboPull;
       if (d < glow * 2.6) {
         f.interest = clamp(f.interest + dt * appetite * (1.4 - d / (glow * 2.6)), 0, 1.2);
       } else {

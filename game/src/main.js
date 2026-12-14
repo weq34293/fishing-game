@@ -5,7 +5,8 @@
 import { W, H, SURFACE, ROD_TIP, BAITS, UPGRADES } from './config.js';
 import { newGame, seedLake, updateFish, updateParticles, splash, sparkle,
          rollCatch, recordCatch, creelValue, dayValue, quota, baitOf,
-         updateStorm, pingSonar, updateSonar } from './world.js';
+         updateStorm, pingSonar, updateSonar, startHoops, clearHoops,
+         updateHoops, comboMult } from './world.js';
 import { drawScene } from './render.js';
 import { drawHud, shopRows } from './hud.js';
 import { makeInput } from './input.js';
@@ -54,6 +55,7 @@ function landLure() {
   g.lure.inWater = true;
   g.mode = 'lure';
   g.nibble = 0;
+  startHoops(g);              // gold rings fan out: thread them for combo
   splash(g, g.lure.x, SURFACE, 22, 0.8);
   sfx.splash();
   // A sloppy splash spooks the shallows.
@@ -98,6 +100,7 @@ function loseFish(reason) {
   }
   g.hooked = null;
   g.stats.lost += 1;
+  clearHoops(g);
   g.mode = 'aim';
   g.lure.inWater = false;
   toast(reason, 2.6);
@@ -109,6 +112,7 @@ function landFish() {
   recordCatch(g, caught);
   g.fish = g.fish.filter(x => x !== f);
   g.hooked = null;
+  g.hoops.rings = [];
   g.mode = 'catch';
   g.lure.inWater = false;
   splash(g, 360, SURFACE, 36, 1.2);
@@ -203,6 +207,10 @@ function updateLure(dt) {
   g.lureTrail.push({ x: lure.x, y: lure.y, age: 0 });
   for (const p of g.lureTrail) p.age += dt;
   g.lureTrail = g.lureTrail.filter(p => p.age < 0.9).slice(-42);
+  // LURE COMBO HOOPS: threading a gold ring banks the multiplier.
+  const hoopEvent = updateHoops(g, dt);
+  if (hoopEvent === 'ring') sfx.ring(comboMult(g));
+  else if (hoopEvent === 'lost') { sfx.comboLost(); toast('Combo lost — thread the rings again', 1.6); }
   // SONAR ECHO: E or a click pings the lake from the lure.
   if (input.hit('e') || input.actionPressed) {
     if (pingSonar(g) >= 0) sfx.sonar();
@@ -216,6 +224,7 @@ function updateLure(dt) {
     triggerBite(f);
   }
   if (input.hit('r')) {
+    clearHoops(g);
     g.mode = 'aim';
     lure.inWater = false;
     toast('Reeled in empty — cast again');
@@ -268,6 +277,7 @@ function nextDay() {
   g.dayCatch = 0;
   g.dayEarned = 0;
   g.mode = 'aim';
+  clearHoops(g);
   seedLake(g);
   toast(`Day ${g.day} — quota $${quota(g)}. The lake wakes…`, 3);
 }
@@ -291,12 +301,12 @@ function update(dt) {
     });
   }
   if (input.hit('b', 'tab') && ['aim', 'lure'].includes(g.mode)) {
-    g.prevMode = 'aim'; g.mode = 'shop'; g.lure.inWater = false;
+    g.prevMode = 'aim'; g.mode = 'shop'; g.lure.inWater = false; clearHoops(g);
   } else if (input.hit('b', 'escape') && g.mode === 'shop') {
     g.mode = 'aim';
   }
   if (input.hit('j') && ['aim', 'lure'].includes(g.mode)) {
-    g.mode = 'journal'; g.lure.inWater = false;
+    g.mode = 'journal'; g.lure.inWater = false; clearHoops(g);
   } else if ((input.hit('j') || input.hit('escape')) && g.mode === 'journal') {
     g.mode = 'aim';
   }

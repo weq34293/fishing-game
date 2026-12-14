@@ -108,6 +108,14 @@ export const sfx = {
     tone(1480, 0.6, 'sine', 0.07, 1400, 0.34);
     tone(740, 0.8, 'sine', 0.05, 700, 0.62);
   },
+  ring(mult) {
+    // Combo chime climbs with the multiplier: x2, x3, x4.
+    const base = 784 + (mult - 2) * 196;
+    tone(base, 0.28, 'triangle', 0.16);
+    tone(base * 1.5, 0.36, 'sine', 0.12, null, 0.07);
+    noise(0.18, 0.06, 3400);
+  },
+  comboLost() { tone(587, 0.3, 'triangle', 0.10, 294); },
   treasure() {
     [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.4, 'triangle', 0.15, null, i * 0.09));
     noise(0.3, 0.10, 3200, 0.05);

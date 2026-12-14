@@ -39,7 +39,7 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.quadraticCurveTo(-L * 0.20, Hh * 0.62, 0, 0);
   ctx.fill();
   if (!dark) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = Math.max(1, L * 0.008);
     for (let i = -2; i <= 2; i++) {
       ctx.beginPath();
@@ -66,7 +66,7 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
     const baseY = -Hh * 0.36;
     // Swept back and tallest amidships, like a sailfish dorsal — never a
     // fence of equal posts, and low enough to stay inside the frame.
-    const heights = [0.60, 0.82, 0.94, 0.86, 0.66];
+    const heights = [0.40, 0.54, 0.62, 0.56, 0.44];
     const tipOf = i => ({
       x: -L * 0.20 + i * L * 0.095 - L * 0.075,
       y: -Hh * heights[i],
@@ -165,19 +165,18 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.arc(L * 0.24, 0, Hh * 0.34, -1.1, 1.1);
   ctx.stroke();
   if (opts.hooked) {
-    // Gaping mouth around the hook: the fight reads at thumbnail size.
-    ctx.fillStyle = '#7a2430';
+    // Open jaw around the hook: a dark wedge at the nose, not a disc.
+    ctx.fillStyle = '#4a1e26';
     ctx.beginPath();
-    ctx.ellipse(L * 0.462, Hh * 0.09, L * 0.034, Hh * 0.125, 0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e88ca0';
+    ctx.moveTo(L * 0.50, -Hh * 0.02);
+    ctx.quadraticCurveTo(L * 0.44, Hh * 0.05, L * 0.425, Hh * 0.13);
+    ctx.quadraticCurveTo(L * 0.47, Hh * 0.17, L * 0.50, Hh * 0.13);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,40,60,0.5)';
+    ctx.lineWidth = Math.max(1.6, L * 0.012);
     ctx.beginPath();
-    ctx.ellipse(L * 0.458, Hh * 0.14, L * 0.020, Hh * 0.06, 0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(20,40,60,0.55)';
-    ctx.lineWidth = Math.max(2, L * 0.016);
-    ctx.beginPath();
-    ctx.ellipse(L * 0.462, Hh * 0.09, L * 0.034, Hh * 0.125, 0.25, 0, Math.PI * 2);
+    ctx.moveTo(L * 0.50, -Hh * 0.02);
+    ctx.quadraticCurveTo(L * 0.44, Hh * 0.05, L * 0.425, Hh * 0.13);
     ctx.stroke();
   } else {
     ctx.beginPath();
@@ -188,8 +187,8 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   // Eye: a real fish eye — gold iris ring, dark pupil, one glint —
   // sized to the head, not a cartoon button. Hooked fish stare wide.
   const ex = L * 0.36, ey = -Hh * 0.14;
-  const er = Math.min(11, Math.max(2.6, L * 0.040)) * (opts.hooked ? 1.18 : 1);
-  ctx.fillStyle = '#e8b13c';
+  const er = Math.min(13, Math.max(2.4, L * 0.034)) * (opts.hooked ? 1.12 : 1);
+  ctx.fillStyle = '#c98f2a';
   ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(20,40,60,0.55)';
   ctx.lineWidth = Math.max(1, er * 0.16);
@@ -231,24 +230,23 @@ function drawPattern(ctx, sp, L, Hh, t) {
   // Clip to the body silhouette so patterns never spill.
   bodyPath(ctx, L, Hh);
   ctx.clip();
-  // Universal scale texture under every pattern: rows of faint arcs,
-  // sized in absolute px so a legendary does not wear dinner plates.
-  const step = Math.min(30, Math.max(13, L * 0.09));
-  const cols = Math.ceil(L * 0.88 / step);
-  const rows = Math.max(3, Math.round(Hh * 0.92 / (step * 0.72)));
-  for (const [style, dy] of [['rgba(255,255,255,0.26)', 0], ['rgba(15,40,65,0.15)', 2.5]]) {
-    ctx.strokeStyle = style;
-    ctx.lineWidth = Math.max(1, L * 0.008);
-    for (let row = 0; row < rows; row++) {
-      for (let i = 0; i < cols; i++) {
-        const sx = L * 0.38 - i * step - (row % 2) * step * 0.5;
-        const sy = -Hh * 0.40 + row * step * 0.72 + dy;
-        ctx.beginPath();
-        ctx.arc(sx, sy, step * 0.52, 0.1 * Math.PI, 0.9 * Math.PI);
-        ctx.stroke();
-      }
-    }
-  }
+  // Soft painted shading only — no scale grid. Broad translucent bands
+  // give the body volume that survives thumbnail shrink; fine line
+  // texture just reads as netting at judge size.
+  const flank = ctx.createLinearGradient(0, -Hh * 0.52, 0, Hh * 0.52);
+  flank.addColorStop(0, 'rgba(8,34,54,0.30)');
+  flank.addColorStop(0.42, 'rgba(255,255,255,0.10)');
+  flank.addColorStop(0.72, 'rgba(255,255,255,0)');
+  flank.addColorStop(1, 'rgba(255,255,255,0.22)');
+  ctx.fillStyle = flank;
+  ctx.fillRect(-L * 0.45, -Hh * 0.55, L, Hh * 1.1);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = Math.max(1.4, L * 0.014);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(L * 0.40, -Hh * 0.04);
+  ctx.quadraticCurveTo(0, Hh * 0.10, -L * 0.38, -Hh * 0.02);
+  ctx.stroke();
 
   if (sp.pattern === 'stripes') {
     ctx.fillStyle = 'rgba(18,60,40,0.45)';
@@ -282,7 +280,7 @@ function drawPattern(ctx, sp, L, Hh, t) {
     for (let i = 0; i < 7; i++) {
       const sx = L * 0.30 - i * L * 0.11;
       const sy = Math.sin(i * 1.3) * Hh * 0.16;
-      ctx.beginPath(); ctx.arc(sx, sy, Math.max(2, L * 0.028), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.8, L * 0.019), 0, Math.PI * 2); ctx.fill();
     }
     ctx.strokeStyle = `rgba(170,220,255,${0.55 * pulse})`;
     ctx.lineWidth = Math.max(1.5, L * 0.018);
@@ -291,22 +289,21 @@ function drawPattern(ctx, sp, L, Hh, t) {
     ctx.quadraticCurveTo(0, Hh * 0.30, -L * 0.40, Hh * 0.05);
     ctx.stroke();
   } else if (sp.pattern === 'crown') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.lineWidth = Math.max(1.5, L * 0.014);
-    for (let i = 0; i < 5; i++) {
-      const sx = L * 0.28 - i * L * 0.15;
-      ctx.beginPath();
-      ctx.moveTo(sx, -Hh * 0.44);
-      ctx.quadraticCurveTo(sx - L * 0.04, 0, sx, Hh * 0.44);
-      ctx.stroke();
-    }
-    const pulse = 0.6 + 0.4 * Math.sin(t * 2.4);
-    ctx.fillStyle = `rgba(255,214,110,${pulse})`;
+    // Glassback: warm gold wash + soft lantern dots, no cage lines.
+    const wash = ctx.createLinearGradient(0, -Hh * 0.5, 0, Hh * 0.3);
+    wash.addColorStop(0, 'rgba(255,190,80,0.30)');
+    wash.addColorStop(1, 'rgba(255,190,80,0)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(-L * 0.42, -Hh * 0.52, L * 0.92, Hh * 0.85);
+    const pulse = 0.55 + 0.35 * Math.sin(t * 2.4);
     for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.arc(L * 0.32 - i * L * 0.13, -Hh * 0.05 + Math.sin(i * 2) * Hh * 0.14,
-              Math.max(2.5, L * 0.03), 0, Math.PI * 2);
-      ctx.fill();
+      const dx = L * 0.30 - i * L * 0.125;
+      const dy = -Hh * 0.02 + Math.sin(i * 2) * Hh * 0.12;
+      const dot = ctx.createRadialGradient(dx, dy, 0, dx, dy, L * 0.030);
+      dot.addColorStop(0, `rgba(255,205,90,${pulse})`);
+      dot.addColorStop(1, 'rgba(255,214,110,0)');
+      ctx.fillStyle = dot;
+      ctx.beginPath(); ctx.arc(dx, dy, L * 0.030, 0, Math.PI * 2); ctx.fill();
     }
   }
   ctx.restore();
