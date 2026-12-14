@@ -55,6 +55,14 @@ export function newGame(seed = 20261213) {
     storm: { active: false, t: 0, dur: 26, next: 34, flash: 0, boltX: 900, jumpClock: 0 },
     jumpers: [],            // ambient fish leaping during the frenzy
     stormEvent: '',         // 'start' | 'end' | '' — main.js toasts + sfx
+    // SONAR ECHO: the lure pings the lake. The pulse rings out through
+    // the glass water and wakes what the eye cannot see — sunken caches
+    // on the floor glow gold for a few seconds, and fish caught in the
+    // ring turn curious. Swim the glow onto a revealed cache to claim it.
+    sonar: { cooldown: 0, rings: [], bannerT: 0, bannerText: '', pings: 0 },
+    treasures: [],          // hidden caches {x,y,kind,value,revealedT,taken,phase}
+    treasuresFound: 0,
+    lureTrail: [],          // fading glow trail: the swim path reads at a glance
     stats: { casts: 0, hookedCount: 0, lost: 0, perfect: 0 },
   };
 }
@@ -121,6 +129,7 @@ export function seedLake(g, count = 15) {
   }
   while (g.fish.length < count) g.fish.push(spawnFish(g));
   for (const f of g.fish) f.homeY = f.y;
+  seedTreasures(g);
 }
 
 export function rollCatch(g, fish) {
@@ -188,6 +197,94 @@ export function updateStorm(g, dt) {
   g.jumpers = g.jumpers.filter(j => !j.landed);
 }
 
+// --- SONAR ECHO -------------------------------------------------------
+// Three caches rest on the lake floor at all times, invisible but for an
+// occasional glint. A sonar ping from the lure reveals every cache inside
+// its radius for 14 seconds and stirs nearby fish; touching a revealed
+// cache with the glow claims its coins (and counts toward the day quota).
+export const TREASURE_KINDS = [
+  { kind: 'chest', name: 'Sunken Chest', base: 55 },
+  { kind: 'pearl', name: 'Moon Pearl', base: 40 },
+  { kind: 'relic', name: 'Glass Relic', base: 75 },
+];
+
+export function spawnTreasure(g, kindIdx = null) {
+  const def = TREASURE_KINDS[kindIdx == null
+    ? g.rng.int(0, TREASURE_KINDS.length - 1) : kindIdx % TREASURE_KINDS.length];
+  let x = g.rng.range(500, 1180);
+  for (let tries = 0; tries < 8; tries++) {
+    if (g.treasures.every(t => Math.abs(t.x - x) > 190)) break;
+    x = g.rng.range(500, 1180);
+  }
+  const t = {
+    x, y: g.rng.range(664, 688), kind: def.kind, name: def.name,
+    value: Math.round(def.base * g.rng.range(0.8, 1.5)) + (g.day - 1) * 12,
+    revealedT: 0, taken: false, phase: g.rng.range(0, Math.PI * 2),
+  };
+  g.treasures.push(t);
+  return t;
+}
+
+export function seedTreasures(g) {
+  g.treasures = [];
+  for (let i = 0; i < 3; i++) spawnTreasure(g, i);
+}
+
+// Fire one ping from the lure. Returns how many caches it revealed.
+export function pingSonar(g) {
+  const s = g.sonar;
+  if (s.cooldown > 0) return -1;
+  s.cooldown = 6;
+  s.pings += 1;
+  for (let i = 0; i < 3; i++) {
+    s.rings.push({ x: g.lure.x, y: g.lure.y, age: -i * 0.22, maxR: 360 });
+  }
+  let revealed = 0;
+  for (const t of g.treasures) {
+    if (!t.taken && Math.hypot(t.x - g.lure.x, t.y - g.lure.y) < 380) {
+      t.revealedT = 14;
+      revealed += 1;
+    }
+  }
+  for (const f of g.fish) {
+    if (Math.hypot(f.x - g.lure.x, f.y - g.lure.y) < 330) {
+      f.interest = clamp(f.interest + 0.30, 0, 1.2);
+      f.sonarMarkT = 6;
+    }
+  }
+  s.bannerText = revealed > 0
+    ? `◎ SONAR ECHO — ${revealed} TREASURE${revealed > 1 ? 'S' : ''} REVEALED!`
+    : '◎ SONAR ECHO — the deep keeps quiet…';
+  s.bannerT = 2.6;
+  return revealed;
+}
+
+// Per-frame sonar bookkeeping. Returns a claimed treasure or null.
+export function updateSonar(g, dt) {
+  const s = g.sonar;
+  if (s.cooldown > 0) s.cooldown -= dt;
+  if (s.bannerT > 0) s.bannerT -= dt;
+  for (const r of s.rings) r.age += dt;
+  s.rings = s.rings.filter(r => r.age < 1.5);
+  let claimed = null;
+  for (const t of g.treasures) {
+    if (t.revealedT > 0) t.revealedT -= dt;
+    if (!t.taken && t.revealedT > 0 && g.mode === 'lure' &&
+        Math.hypot(t.x - g.lure.x, t.y - g.lure.y) < 48) {
+      t.taken = true;
+      claimed = t;
+    }
+  }
+  if (claimed) {
+    g.treasures = g.treasures.filter(t => t !== claimed);
+    g.treasuresFound += 1;
+    g.coins += claimed.value;
+    g.dayEarned += claimed.value;
+    spawnTreasure(g);           // the lake always hides another
+  }
+  return claimed;
+}
+
 export function recordCatch(g, caught) {
   g.creel.push(caught);
   g.catchCount += 1;
@@ -208,6 +305,7 @@ export function updateFish(g, dt) {
   let best = null, bestScore = 0;
 
   for (const f of g.fish) {
+    if (f.sonarMarkT > 0) f.sonarMarkT -= dt;
     if (f === g.hooked) continue;
     const band = BANDS.find(b => b.key === f.sp.band);
     if (lureActive && f.state !== 'flee') {

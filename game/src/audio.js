@@ -102,6 +102,16 @@ export const sfx = {
     tone(58, 1.4, 'sine', 0.22, 38);
   },
   stormWarn() { tone(392, 0.3, 'triangle', 0.14); tone(311, 0.42, 'triangle', 0.14, null, 0.2); },
+  sonar() {
+    // A clean ping and its echo rolling back off the lake floor.
+    tone(1480, 0.5, 'sine', 0.16, 1420);
+    tone(1480, 0.6, 'sine', 0.07, 1400, 0.34);
+    tone(740, 0.8, 'sine', 0.05, 700, 0.62);
+  },
+  treasure() {
+    [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.4, 'triangle', 0.15, null, i * 0.09));
+    noise(0.3, 0.10, 3200, 0.05);
+  },
   pluck() {
     // Sparse pentatonic plucks over the lake pad — the game's quiet music.
     const scale = [262, 294, 330, 392, 440, 523, 587];

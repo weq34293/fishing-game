@@ -25,6 +25,12 @@ journal, and beat each day's quota before the lake settles at night.
   at dawn, so sell before you sleep.
 - The day runs dawn → noon → dusk → night; species feed in different hours
   and bands. Moon Carp and Old Glassback only rise at night, on star bait.
+- **SONAR ECHO**: while the lure swims, press **E** (or click) to ping the
+  lake. The pulse rings out through the glass water and wakes what the eye
+  cannot see — sunken caches on the floor (a chest, a moon pearl, a glass
+  relic) blaze gold for 14 seconds, and fish caught in the ring turn
+  curious. Swim the glow onto a revealed cache to claim its coins toward
+  the day quota. The ping recharges over 6 seconds.
 - **STORM FRENZY**: a squall rolls over the lake a few times a day — rain,
   lightning, whitecaps, and fish leaping clear of the surface. While it
   rages, hunger overrides caution (bites come ~3× faster, any bait, any
@@ -45,5 +51,6 @@ journal, and beat each day's quota before the lake settles at night.
 - `main.ts` — hand-in program: copies `game/` + `screenshots/` to `/output`
   and writes `dossier.json` via `vendor/makefun-game.ts`.
 - `serve.ts` — `node serve.ts` serves the game at http://localhost:8080.
-- `screenshots/` — four real renders (`?shot=cover|storm|catch|shop` stages
-  the same states a player reaches).
+- `screenshots/` — four real renders (`?shot=cover|sonar|storm|finale`
+  stages the same states a player reaches: the legendary breach, a sonar
+  echo revealing treasure, the storm frenzy, and the quota celebration).

@@ -59,17 +59,50 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
   ctx.quadraticCurveTo(-L * 0.02, -Hh * 0.30, -L * 0.22, -Hh * 0.34);
   ctx.fill();
   if (sp.pattern === 'crown' && !dark) {
-    // Short gold crown spines along the dorsal ridge.
-    ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = Math.max(2.5, L * 0.024); ctx.lineCap = 'round';
-    for (let i = 0; i < 5; i++) {
-      const sx = -L * 0.16 + i * L * 0.09;
-      ctx.beginPath(); ctx.moveTo(sx, -Hh * 0.40);
-      ctx.lineTo(sx - L * 0.025, -Hh * (0.64 + 0.07 * Math.sin(i * 1.4))); ctx.stroke();
-      ctx.fillStyle = '#ffd75e';
+    // The Glassback's crown is a true sail: a translucent teal membrane
+    // stretched over five swept bone plates, scalloped along the top
+    // edge — a fin, not a row of candles.
+    const plates = 5;
+    const baseY = -Hh * 0.36;
+    // Swept back and tallest amidships, like a sailfish dorsal — never a
+    // fence of equal posts, and low enough to stay inside the frame.
+    const heights = [0.60, 0.82, 0.94, 0.86, 0.66];
+    const tipOf = i => ({
+      x: -L * 0.20 + i * L * 0.095 - L * 0.075,
+      y: -Hh * heights[i],
+    });
+    const sail = ctx.createLinearGradient(0, -Hh * 1.1, 0, baseY);
+    sail.addColorStop(0, 'rgba(255,190,80,0.92)');
+    sail.addColorStop(0.45, 'rgba(64,205,185,0.88)');
+    sail.addColorStop(1, 'rgba(18,138,124,0.95)');
+    ctx.fillStyle = sail;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.24, baseY + Hh * 0.06);
+    for (let i = 0; i < plates; i++) {
+      const tip = tipOf(i);
+      const prevX = i === 0 ? -L * 0.24 : tipOf(i - 1).x;
+      ctx.quadraticCurveTo((prevX + tip.x) / 2, tip.y + Hh * 0.16, tip.x, tip.y);
+    }
+    ctx.quadraticCurveTo(L * 0.22, -Hh * 0.52, L * 0.18, baseY);
+    ctx.quadraticCurveTo(-L * 0.02, baseY - Hh * 0.10, -L * 0.24, baseY + Hh * 0.06);
+    ctx.fill();
+    // Bone plates: tapered spines fanning from the ridge to each tip.
+    for (let i = 0; i < plates; i++) {
+      const tip = tipOf(i);
+      const bx = -L * 0.20 + i * L * 0.095;
+      ctx.strokeStyle = 'rgba(10,70,66,0.85)';
+      ctx.lineWidth = Math.max(2, L * 0.016);
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(sx - L * 0.025, -Hh * (0.64 + 0.07 * Math.sin(i * 1.4)),
-              Math.max(2, L * 0.014), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(bx, baseY);
+      ctx.quadraticCurveTo(bx - L * 0.02, (baseY + tip.y) / 2, tip.x, tip.y);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,200,0.55)';
+      ctx.lineWidth = Math.max(1, L * 0.006);
+      ctx.beginPath();
+      ctx.moveTo(bx + L * 0.008, baseY - Hh * 0.04);
+      ctx.quadraticCurveTo(bx - L * 0.012, (baseY + tip.y) / 2, tip.x + L * 0.006, tip.y + Hh * 0.03);
+      ctx.stroke();
     }
   }
 
@@ -152,14 +185,19 @@ export function drawFish(ctx, sp, x, y, len, dir = 1, opts = {}) {
     ctx.stroke();
   }
 
-  // Eye: white, pupil, glint. Hooked fish get a wide eye.
-  const ex = L * 0.36, ey = -Hh * 0.14, er = Math.min(15, Math.max(2.8, L * 0.055));
-  ctx.fillStyle = '#ffffff';
+  // Eye: a real fish eye — gold iris ring, dark pupil, one glint —
+  // sized to the head, not a cartoon button. Hooked fish stare wide.
+  const ex = L * 0.36, ey = -Hh * 0.14;
+  const er = Math.min(11, Math.max(2.6, L * 0.040)) * (opts.hooked ? 1.18 : 1);
+  ctx.fillStyle = '#e8b13c';
   ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#10202e';
-  ctx.beginPath(); ctx.arc(ex + er * 0.25, ey, er * (opts.hooked ? 0.42 : 0.58), 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(ex + er * 0.45, ey - er * 0.35, er * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,40,60,0.55)';
+  ctx.lineWidth = Math.max(1, er * 0.16);
+  ctx.beginPath(); ctx.arc(ex, ey, er * 0.94, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#0c1a26';
+  ctx.beginPath(); ctx.arc(ex + er * 0.18, ey, er * (opts.hooked ? 0.46 : 0.60), 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath(); ctx.arc(ex + er * 0.38, ey - er * 0.34, er * 0.20, 0, Math.PI * 2); ctx.fill();
 
   // Abyss angler's lure light.
   if (sp.id === 'angler' && !dark) {

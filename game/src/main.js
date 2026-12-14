@@ -5,7 +5,7 @@
 import { W, H, SURFACE, ROD_TIP, BAITS, UPGRADES } from './config.js';
 import { newGame, seedLake, updateFish, updateParticles, splash, sparkle,
          rollCatch, recordCatch, creelValue, dayValue, quota, baitOf,
-         updateStorm } from './world.js';
+         updateStorm, pingSonar, updateSonar } from './world.js';
 import { drawScene } from './render.js';
 import { drawHud, shopRows } from './hud.js';
 import { makeInput } from './input.js';
@@ -198,6 +198,15 @@ function updateLure(dt) {
   lure.vy *= Math.pow(0.12, dt);
   lure.x = clamp(lure.x + lure.vx * dt, 372, 1252);
   lure.y = clamp(lure.y + lure.vy * dt, SURFACE + 16, 694);
+  // Glow trail: the swim path stays written on the water for a second,
+  // so steering the lure is a visible act, not a teleporting dot.
+  g.lureTrail.push({ x: lure.x, y: lure.y, age: 0 });
+  for (const p of g.lureTrail) p.age += dt;
+  g.lureTrail = g.lureTrail.filter(p => p.age < 0.9).slice(-42);
+  // SONAR ECHO: E or a click pings the lake from the lure.
+  if (input.hit('e') || input.actionPressed) {
+    if (pingSonar(g) >= 0) sfx.sonar();
+  }
   if (g.rng.chance(dt * 5)) {
     g.bubbles.push({ x: lure.x + g.rng.range(-8, 8), y: lure.y, r: g.rng.range(1.4, 3), v: 34 });
   }
@@ -356,6 +365,16 @@ function update(dt) {
     } else if (g.stormEvent === 'end') {
       toast('The storm passes… the lake settles', 2.4);
     }
+  }
+  const claimed = updateSonar(g, dt);
+  if (claimed) {
+    toast(`💰 ${claimed.name} claimed — +$${claimed.value}! (${g.treasuresFound} found)`, 3);
+    sparkle(g, claimed.x, claimed.y - 16, 34, '#ffd75e');
+    sfx.treasure();
+  }
+  if (g.mode !== 'lure' && g.mode !== 'bite' && g.lureTrail.length) {
+    for (const p of g.lureTrail) p.age += dt * 2;
+    g.lureTrail = g.lureTrail.filter(p => p.age < 0.9);
   }
   updateFish(g, dt);
   updateParticles(g, dt);

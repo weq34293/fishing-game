@@ -1,4 +1,4 @@
-// Staged screenshot scenes (?shot=cover|deep|catch|shop). Each one puts the
+// Staged screenshot scenes (?shot=cover|sonar|storm|finale). Each one puts the
 // real game into a genuine mid-play state — same state the player reaches —
 // then freezes the clock so the render is deterministic.
 import { SURFACE } from './config.js';
@@ -66,6 +66,78 @@ export function stageShot(g, name) {
     for (const p of g.particles) { p.age = p.life * 0.32; p.y += p.vy * 0.17; p.x += p.vx * 0.17; }
     g.ripples.push({ x: 838, y: SURFACE + 3, r: 110, age: 0.55 });
     g.ripples.push({ x: 838, y: SURFACE + 3, r: 58, age: 0.22 });
+  } else if (name === 'sonar') {
+    // SONAR ECHO at night: the ping rings out from the glow lure, a
+    // sunken chest and a moon pearl blaze gold on the floor, and the
+    // fish the echo woke turn toward the light.
+    g.dayClock = 0.90;                  // night
+    g.t = 36.4;
+    g.mode = 'lure';
+    g.baitId = 'glow';
+    g.treasuresFound = 2;
+    g.fish = [];
+    placeFish(g, 'koi', 540, 366, 1, 1.0);
+    placeFish(g, 'trout', 1120, 452, -1, 1.05);
+    const eel = placeFish(g, 'eel', 646, 532, 1, 1.3);
+    eel.sonarMarkT = 5;
+    const cat = placeFish(g, 'catfish', 1086, 540, -1, 1.2);
+    cat.sonarMarkT = 5;
+    placeFish(g, 'angler', 470, 656, 1, 1.05);
+    g.lure.x = 812; g.lure.y = 556; g.lure.inWater = true;
+    g.lureTrail = [];
+    for (let i = 0; i < 26; i++) {
+      const k = i / 25;
+      g.lureTrail.push({
+        x: 812 - Math.sin(k * 2.6) * 130 - k * 60,
+        y: 556 - k * 118 + Math.sin(k * 5) * 16,
+        age: k * 0.85,
+      });
+    }
+    g.lureTrail.reverse();
+    g.sonar.cooldown = 4.2;
+    g.sonar.pings = 3;
+    g.sonar.rings = [
+      { x: 812, y: 556, age: 0.34, maxR: 360 },
+      { x: 812, y: 556, age: 0.62, maxR: 360 },
+      { x: 812, y: 556, age: 0.92, maxR: 360 },
+    ];
+    g.sonar.bannerText = '◎ SONAR ECHO — 2 TREASURES REVEALED!';
+    g.sonar.bannerT = 2.4;
+    g.treasures = [
+      { x: 1124, y: 672, kind: 'chest', name: 'Sunken Chest', value: 128,
+        revealedT: 12, taken: false, phase: 1.2 },
+      { x: 936, y: 676, kind: 'pearl', name: 'Moon Pearl', value: 84,
+        revealedT: 12, taken: false, phase: 3.4 },
+      { x: 1210, y: 672, kind: 'relic', name: 'Glass Relic', value: 142,
+        revealedT: 0, taken: false, phase: 5.1 },
+    ];
+    sparkle(g, 1124, 636, 22, '#ffd75e');
+    sparkle(g, 936, 642, 16, '#fff3d8');
+    for (const p of g.particles) p.age = p.life * 0.35;
+  } else if (name === 'finale') {
+    // The closing celebration: quota smashed, the journal parading,
+    // coins piled — the day ends on the win, not the ledger.
+    g.dayClock = 0.97;
+    g.t = 61.7;
+    g.mode = 'dayend';
+    g.coins = 612;
+    g.catchCount = 21;
+    g.dayCatch = 9;
+    g.dayEarned = 386;
+    g.treasuresFound = 3;
+    g.creel = [{ speciesId: 'mooncarp', kg: 5.6, value: 148 }];
+    g.journal = {
+      minnow: { count: 4, bestKg: 0.4 }, perch: { count: 3, bestKg: 1.1 },
+      koi: { count: 2, bestKg: 2.8 }, suncarp: { count: 2, bestKg: 6.2 },
+      pike: { count: 2, bestKg: 3.4 }, trout: { count: 2, bestKg: 1.9 },
+      eel: { count: 2, bestKg: 2.2 }, catfish: { count: 1, bestKg: 7.4 },
+      mooncarp: { count: 1, bestKg: 5.6 },
+    };
+    g.fish = [];
+    placeFish(g, 'koi', 1108, 362, -1, 1.0);
+    placeFish(g, 'angler', 1120, 660, -1, 1.05);
+    sparkle(g, 640, 150, 30, '#ffd75e');
+    for (const p of g.particles) p.age = p.life * 0.4;
   } else if (name === 'storm' || name === 'deep') {
     // STORM FRENZY mid-squall: rain, a lightning strike, fish leaping
     // clear of the heaving surface while the glow lure draws a crowd.
@@ -87,6 +159,16 @@ export function stageShot(g, name) {
     placeFish(g, 'sturgeon', 580, 596, 1, 1.1);
     placeFish(g, 'angler', 1052, 658, -1, 1.0);
     g.lure.x = 900; g.lure.y = 548; g.lure.inWater = true;
+    g.lureTrail = [];
+    for (let i = 0; i < 22; i++) {
+      const k = i / 21;
+      g.lureTrail.push({
+        x: 900 - k * 150 + Math.sin(k * 4.2) * 26,
+        y: 548 - k * 96,
+        age: k * 0.8,
+      });
+    }
+    g.lureTrail.reverse();
     g.interested = eel;
     eel.interest = 0.9;
     g.nibble = 0.9;
